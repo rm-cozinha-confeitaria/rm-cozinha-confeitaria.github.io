@@ -8,7 +8,8 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" type="image/png" href="../favicon.png">
   <link rel="apple-touch-icon" href="../icones/apple-touch-icon.png">
-  <script src="../config.js?v=0.9.5"></script>
+  <script src="../config.js?v=0.9.6"></script>
+  <script>window.AUTH_CONFIG = {"configured": true, "apiKey": "AIzaSyATWcqnrcyey9YjWEUGL19FNkBVYTLZq40", "authDomain": "rm-cozinha-artezanal.firebaseapp.com", "projectId": "rm-cozinha-artezanal"};</script>
   <meta name="robots" content="noindex, nofollow">
   <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -27,13 +28,13 @@
   --c-blue: #cde2ee;
   --c-yellow: #ffd07f;
   --c-lilac: #d6cfe0;
-  --c-accent: #e2707f;
+  --c-accent: #d95c6e;           /* 3,5:1 no fundo: títulos grandes e detalhes */
   --c-accent-text: #b84a5a;    /* rosa com contraste para texto */
   --c-bg: #fff6f4;             /* rosado bem claro do fundo */
   --c-cream: #fff3db;          /* creme da logo */
   --c-surface: #ffffff;
   --c-text: #2d2320;
-  --c-muted: #8a7469;
+  --c-muted: #786358;            /* 4,8:1 ou mais em todos os fundos */
   --c-border: #f3e3de;
   --c-ok: #2f7a57;   --c-ok-soft: #e3f2ea;
   --c-warn: #8a5a12; --c-warn-soft: #fbf0dc;
@@ -199,8 +200,8 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
 .tabs button[aria-selected=true] { background: var(--c-primary); border-color: var(--c-primary); color: #fff; }
 .tabs button[aria-selected=true] .badge { background: var(--c-accent); color: #fff; }
 .tabs .count { margin-left: 4px; }
-.seg { display: inline-flex; border: 1.5px solid var(--c-border); border-radius: var(--radius-pill); padding: 3px; background: #fff; }
-.seg button { border: 0; background: none; border-radius: var(--radius-pill); padding: 6px 14px; font: 700 var(--fs-sm) var(--f-body); color: var(--c-muted); cursor: pointer; min-height: 34px; }
+.seg { max-width: 100%; overflow-x: auto; scrollbar-width: none; display: inline-flex; border: 1.5px solid var(--c-border); border-radius: var(--radius-pill); padding: 3px; background: #fff; }
+.seg button { border: 0; background: none; border-radius: var(--radius-pill); padding: 6px 14px; font: 700 var(--fs-sm) var(--f-body); color: var(--c-muted); cursor: pointer; min-height: 34px; white-space: nowrap; flex: none; }
 .seg button[aria-pressed=true] { background: var(--c-primary); color: #fff; }
 .stat { display: flex; flex-direction: column; gap: 2px; }
 .stat b { font: 400 2rem/1.1 var(--f-title); color: var(--c-primary-strong); order: 2; }
@@ -227,6 +228,8 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
 .selos { display: flex; gap: 10px; overflow-x: auto; scrollbar-width: none; padding: 2px; }
 .selos span { flex: none; display: inline-flex; align-items: center; gap: 7px; background: #fff; border: 1.5px solid var(--c-border); border-radius: var(--radius-pill); padding: 8px 15px; font-size: 13px; font-weight: 700; color: var(--c-primary-strong); }
 .selos span::before { content: '✦'; color: var(--c-accent); }
+/* Algarismos alinhados na Playfair: sem isso o zero parece a letra "o" (depois de cada "font:", que zera a opção) */
+h1, h2, .pf, .stat b { font-variant-numeric: lining-nums; }
 </style>
 
   <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@700&family=Baloo+2:wght@600;800&display=swap" rel="stylesheet">
@@ -291,6 +294,9 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
       body.mini .side .nav-btn { justify-content: center; padding: 0; }
       body.mini .side .nav-btn > span:not(.ic), body.mini .side .foot .quem, body.mini .side .recolher > span:not(.ic) { display: none; }
       body.mini .side .nav-btn .dot { position: absolute; top: 4px; right: 8px; display: grid !important; }
+      .side .sair { border: 0; background: none; margin-top: var(--sp-2); padding-left: 4px; color: var(--c-primary-strong); }
+      .side .sair:hover { background: var(--c-primary-soft); }
+      body.mini .side .sair { padding: 9px 0; } body.mini .side .sair svg { transform: none !important; }
       body.mini .side .recolher { justify-content: center; } body.mini .side .recolher svg { transform: rotate(180deg); }
       body.mini .side .foot { padding-inline: 0; text-align: center; }
       body.mini .side .nav-btn::after { content: attr(data-nome); position: absolute; left: calc(100% + 14px); top: 50%; transform: translate(-6px, -50%); background: var(--c-primary);
@@ -362,6 +368,7 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
     .tarefa.zero .n { color: #c9b8b0; }
     .entregas .lin { display: flex; gap: 14px; align-items: center; padding: 12px 0; border-top: 1px solid rgba(255,255,255,.12); cursor: pointer; }
     .entregas .lin .h { font: 400 1.25rem var(--f-title); width: 60px; flex: none; }
+    .hello, .tarefa .n, .entregas .lin .h { font-variant-numeric: lining-nums; }
     .dark-card .badge.ok { background: #e3f2ea; } .dark-card .badge.warn { background: #ffd07f; color: #6b3d00; }
   </style>
 </head>
@@ -482,25 +489,42 @@ var U = (function () {
   var openModals = [];
   function modal(title, body, opts) {
     opts = opts || {};
-    var back = h('div', { class: 'modal-back' });
-    var close = function () { back.remove(); openModals.splice(openModals.indexOf(close), 1); if (opts.onClose) opts.onClose(); };
+    var back = h('div', { class: 'modal-back' }), fechado = false, item = { alterado: false };
+    var close = function () {
+      if (fechado) return;
+      fechado = true; back.remove();
+      var i = openModals.indexOf(item); if (i >= 0) openModals.splice(i, 1);
+      if (opts.onClose) opts.onClose();
+    };
+    // fechar pelo X, clique fora, Esc ou "voltar": com algo digitado e não salvo, pergunta antes
+    var tentar = item.tentar = function () {
+      if (!item.alterado) return close();
+      confirmDialog('Descartar alterações?', 'O que você preencheu ainda não foi salvo.', 'Descartar', 'danger', 'Continuar editando')
+        .then(function (sim) { if (sim) close(); });
+    };
     var box = h('div', { class: 'modal', role: 'dialog', 'aria-modal': 'true', 'aria-label': title },
-      h('div', { class: 'modal-head' }, h('h2', { text: title }), h('button', { class: 'btn ghost', 'aria-label': 'Fechar', onclick: close }, '✕')),
+      h('div', { class: 'modal-head' }, h('h2', { text: title }), h('button', { class: 'btn ghost', 'aria-label': 'Fechar', onclick: tentar }, '✕')),
       body);
     back.appendChild(box);
-    back.addEventListener('mousedown', function (ev) { if (ev.target === back) close(); });
+    back.addEventListener('mousedown', function (ev) { if (ev.target === back) tentar(); });
+    if (!opts.semAviso) ['input', 'change'].forEach(function (t) {
+      box.addEventListener(t, function (ev) { if (ev.target.type !== 'file') item.alterado = true; });   // foto é gravada na hora
+    });
     document.body.appendChild(back);
-    openModals.push(close);
+    openModals.push(item);
     var f = box.querySelector('input,select,textarea'); if (f && !opts.noFocus) setTimeout(function () { f.focus(); }, 50);
-    return { close: close, el: box, body: body };
+    return { close: close, el: box, body: body, salvo: function () { item.alterado = false; } };
   }
-  document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape' && openModals.length) openModals[openModals.length - 1](); });
-  function confirmDialog(title, text, okLabel, kind) {
+  document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape' && openModals.length) fecharTopo(); });
+  window.addEventListener('beforeunload', function (ev) { if (openModals.some(function (m) { return m.alterado; })) { ev.preventDefault(); ev.returnValue = ''; } });
+  /** Tenta fechar a janela de cima. Devolve false se não havia nenhuma aberta. */
+  function fecharTopo() { if (!openModals.length) return false; openModals[openModals.length - 1].tentar(); return true; }
+  function confirmDialog(title, text, okLabel, kind, cancelLabel) {
     return new Promise(function (resolve) {
       var m;
       var body = h('div', { class: 'stack' }, h('p', { text: text }),
         h('div', { class: 'row', style: 'justify-content:flex-end' },
-          h('button', { class: 'btn secondary', onclick: function () { m.close(); resolve(false); } }, 'Voltar'),
+          h('button', { class: 'btn secondary', onclick: function () { m.close(); resolve(false); } }, cancelLabel || 'Voltar'),
           h('button', { class: 'btn ' + (kind || ''), onclick: function () { m.close(); resolve(true); } }, okLabel || 'Confirmar')));
       m = modal(title, body, { noFocus: true });
     });
@@ -515,8 +539,12 @@ var U = (function () {
   function uid() { return (crypto.randomUUID ? crypto.randomUUID() : Date.now() + '-' + Math.random().toString(36).slice(2)); }
   /** Link do WhatsApp (wa.me) com mensagem opcional. */
   function waLink(num, msg) { return 'https://wa.me/' + String(num || '').replace(/\D/g, '') + (msg ? '?text=' + encodeURIComponent(msg) : ''); }
+  /** Texto para busca: minúsculas e sem acentos. */
+  function norm(s) { return String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''); }
+  /** Foto do Drive na largura pedida (o servidor manda a de 1000 px). */
+  function foto(url, w) { return String(url || '').replace(/([?&]sz=)w\d+/, '$1w' + w); }
   function heartLine() { var d = h('div', { class: 'heart-line', 'aria-hidden': 'true' }); d.innerHTML = '<svg viewBox="0 0 24 24"><path d="M12 21s-8-5-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 10c0 6-8 11-8 11z"/></svg>'; return d; }
-  return { heartLine: heartLine, h: h, mount: mount, clear: clear, addDays: addDays, weekday: weekday, today: today, br: br, longDate: longDate, monthName: monthName,
+  return { heartLine: heartLine, norm: norm, foto: foto, fecharTopo: fecharTopo, temModal: function () { return openModals.length > 0; }, h: h, mount: mount, clear: clear, addDays: addDays, weekday: weekday, today: today, br: br, longDate: longDate, monthName: monthName,
     money: money, dur: dur, phone: phone, maskPhone: maskPhone, toast: toast, fail: fail, loading: loading, modal: modal,
     confirm: confirmDialog, busy: busy, field: field, uid: uid, waLink: waLink, DIAS: DIAS, DIAS_C: DIAS_C, MESES: MESES };
 })();
@@ -555,7 +583,8 @@ var Auth = (function () {
   }
   function init() {
     if (ready) return ready;
-    ready = API.call('public.authConfig').then(function (c) {
+    // configuração pública do Firebase: vem na própria página (release.py); sem ela, pergunta ao servidor
+    ready = (window.AUTH_CONFIG ? Promise.resolve(window.AUTH_CONFIG) : API.call('public.authConfig')).then(function (c) {
       cfg = c;
       if (c.fakeUrl) { try { fake = JSON.parse(sessionStorage.getItem(FAKE_KEY) || 'null'); } catch (e) { fake = null; } return c; }
       if (!c.configured) return c;
@@ -1796,7 +1825,8 @@ window.Arte = (function () {
     pedidos: '<path d="M6 3.5h12v17H6z"/><path d="M9 8h6M9 12h6M9 16h4"/>',
     agenda: '<rect x="3.5" y="5" width="17" height="15.5" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/>',
     produtos: '<path d="M5 11h14l-1.5 9.5h-11z"/><path d="M8 11a4 4 0 0 1 8 0"/><path d="M12 3.5v2"/>',
-    receitas: '<path d="M6 3.5h10l2 2v15H6z"/><path d="M9 9h6M9 13h6M9 17h3"/>',
+    receitas: '<path d="M12 6.5C10 5 7 4.6 3.5 5v13.5c3.5-.4 6.5 0 8.5 1.5 2-1.5 5-1.9 8.5-1.5V5C17 4.6 14 5 12 6.5z"/><path d="M12 6.5V20"/>',
+    sair: '<path d="M14 4.5H6v15h8"/><path d="M10.5 12H20M16.5 8.5 20 12l-3.5 3.5"/>',
     clientes: '<circle cx="12" cy="8" r="3.5"/><path d="M5 20c0-3.9 3.1-6.5 7-6.5s7 2.6 7 6.5"/>',
     financeiro: '<rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="2.6"/><path d="M6.5 9.5v5M17.5 9.5v5"/>',
     etiquetas: '<path d="M3.5 12.5V4h8.5l8.5 8.5-8.5 8.5z"/><circle cx="8" cy="8.5" r="1.4"/>',
@@ -1827,7 +1857,7 @@ window.Arte = (function () {
     config: ['Configurações do', 'negócio'], inicio: ['Início', ''] };
   /* Memória de leituras (v0.9.1): a tela abre na hora com a última resposta vista e confere
      com o servidor em segundo plano; se algo mudou, redesenha a tela. Qualquer gravação limpa a memória. */
-  var LEITURA = /^(config\.get|admin\.me|producao\.lista|[a-z]+\.(list|get|meta|alertas|periodo|dias|receber))$/;
+  var LEITURA = /^(config\.get|admin\.me|painel\.inicio|producao\.lista|[a-z]+\.(list|get|meta|alertas|periodo|dias|receber))$/;
   var MEM = {}, MEM_FRESCO = 15000, MEM_MAX = 600000, memTimer = null;
   function memLimpar() { MEM = {}; memGuardar(true); }
   /* Cópia da memória no aparelho (localStorage), por usuário: ao abrir o painel, as telas aparecem na hora
@@ -1856,8 +1886,8 @@ window.Arte = (function () {
       var d = JSON.parse(localStorage.getItem(ch) || 'null');
       if (!d || !d.itens || Date.now() - d.quando > MEM_DIAS * 86400000) { localStorage.removeItem(ch); return; }
       Object.keys(d.itens).forEach(function (k) {
-        var e = d.itens[k]; if (MEM[k]) return;
-        MEM[k] = { t: e.t, json: e.json, velho: true, p: Promise.resolve(JSON.parse(e.json)) };
+        var e = d.itens[k], indo = !!MEM[k]; if (indo && MEM[k].json) return;   // indo: a consulta já saiu; mostra a cópia e redesenha quando a resposta chegar
+        MEM[k] = { t: indo ? Date.now() : e.t, json: e.json, velho: !indo, p: Promise.resolve(JSON.parse(e.json)) };
       });
     } catch (err) { try { localStorage.removeItem(ch); } catch (e2) {} }
   }
@@ -1888,7 +1918,7 @@ window.Arte = (function () {
         var antes = MEM[k] && MEM[k].json, json = JSON.stringify(r);
         MEM[k] = { t: Date.now(), json: json, p: Promise.resolve(r) };
         memGuardar();
-        if (e && antes !== json && tela === current) memRedesenhar();
+        if (antes && antes !== json && tela === current) memRedesenhar();
         return r;
       }, function (err) { if (MEM[k] && MEM[k].p === p) delete MEM[k]; throw err; });
       if (!e) MEM[k] = { t: agora, p: p };
@@ -1939,8 +1969,8 @@ window.Arte = (function () {
     var side = h('nav', { class: 'side', 'aria-label': 'Menu' },
       h('div', { class: 'brand' }, h('img', { src: window.LOGO_SRC, alt: 'RM Cozinha & Confeitaria' })),
       VIEWS.map(navButton),
-      h('div', { class: 'foot' }, h('div', { class: 'quem' }, h('b', null, ME.nome), h('br'), ME.perfil_nome, h('br'),
-        h('button', { class: 'btn ghost sm', style: 'padding:0', onclick: sair }, 'Sair')),
+      h('div', { class: 'foot' }, h('div', { class: 'quem' }, h('b', null, ME.nome), h('br'), ME.perfil_nome),
+        h('button', { class: 'recolher sair', type: 'button', title: 'Sair', 'aria-label': 'Sair', onclick: sair }, svg('sair'), h('span', null, 'Sair')),
         h('button', { class: 'recolher', type: 'button', id: 'btnRecolher', title: 'Recolher ou expandir o menu', onclick: alternarMenu }, svg('recolher'), h('span', null, 'Recolher menu'))));
     try { document.body.classList.toggle('mini', localStorage.getItem('rm-menu-mini') === '1'); } catch (e) { /* armazenamento indisponível */ }
     var bottom = h('nav', { class: 'bottom-nav', 'aria-label': 'Menu' }, VIEWS.filter(function (v) { return v.main; }).map(navButton),
@@ -1963,9 +1993,17 @@ window.Arte = (function () {
       h('div', { class: 'item' }, h('span', { class: 'grow small' }, ME.nome + ' · ' + ME.perfil_nome),
         h('button', { class: 'btn secondary sm', onclick: function () { m.close(); sair(); } }, 'Sair'))), { noFocus: true });
   }
-  function sair() { memApagarAparelho(); MEM = {}; Auth.logout().then(function () { ME = null; MEM = {}; memApagarAparelho(); loginScreen(); }); }
-  function go(id, quieto) {
+  function sair() { history.replaceState(null, '', location.pathname); memApagarAparelho(); MEM = {}; Auth.logout().then(function () { ME = null; MEM = {}; memApagarAparelho(); loginScreen(); }); }
+  /* Cada tela tem endereço (#pedidos, #agenda...): o "voltar" do aparelho muda de tela e atualizar a página mantém a atual. */
+  function rota() { var id = location.hash.slice(1); return VIEWS.some(function (v) { return v.id === id; }) ? id : ''; }
+  window.addEventListener('popstate', function () {
+    if (!ME) return;
+    if (U.fecharTopo()) return history.pushState(null, '', '#' + current);   // com janela aberta, "voltar" fecha a janela
+    var id = rota() || 'inicio'; if (id !== current) go(id, false, true);
+  });
+  function go(id, quieto, semHistorico) {
     current = id;
+    if (!quieto && !semHistorico && rota() !== id) history.pushState(null, '', '#' + id);
     var v = VIEWS.filter(function (x) { return x.id === id; })[0];
     var t = TITULOS[id] || [v.label, ''];
     U.mount(titleEl, [t[0] + (t[1] ? ' ' : ''), t[1] ? h('em', null, t[1]) : null]);
@@ -1992,13 +2030,15 @@ window.Arte = (function () {
 
   /* ---------------- Início ---------------- */
   function saudacao() { var hr = new Date().getHours(); return hr < 12 ? 'Bom dia,' : hr < 18 ? 'Boa tarde,' : 'Boa noite,'; }
+  /** Dados do Início em uma chamada só; o dia entra na chave da memória para não reaproveitar os de ontem. */
+  function dadosInicio() { return call('painel.inicio', { dia: U.today() }); }
   function viewInicio() {
-    var hojeD = U.today(), amanha = U.addDays(hojeD, 1), mes = hojeD.slice(0, 8) + '01';
-    Promise.all([call('config.get'), call('produtos.alertas'), call('pedidos.list', { grupo: 'novos' }), call('lembretes.list'),
-      call('agenda.periodo', { de: hojeD, ate: amanha }), call('relatorios.periodo', { de: mes, ate: hojeD }), call('relatorios.receber')]).then(function (res) {
-      var c = res[0], alertas = res[1], novos = res[2].contagem, lembretes = res[3].filter(function (x) { return !x.lembrete_enviado_em; });
-      var hoje = res[4].dias[hojeD] || [], prodAmanha = (res[4].dias[amanha] || []).filter(function (x) { return ['CONFIRMADO', 'EM_PRODUCAO'].indexOf(x.status) >= 0; });
-      var rel = res[5], receber = res[6];
+    var hojeD = U.today(), amanha = U.addDays(hojeD, 1);
+    dadosInicio().then(function (res) {
+      if (current !== 'inicio') return;
+      var c = res.config, alertas = res.alertas, novos = res.contagem, lembretes = res.lembretes.filter(function (x) { return !x.lembrete_enviado_em; });
+      var hoje = res.agenda.dias[hojeD] || [], prodAmanha = (res.agenda.dias[amanha] || []).filter(function (x) { return ['CONFIRMADO', 'EM_PRODUCAO'].indexOf(x.status) >= 0; });
+      var rel = res.mes, receber = res.receber;
       setBadge('pedidos', novos.novos);
       CONFIG = c;
       var itens = [
@@ -2033,7 +2073,7 @@ window.Arte = (function () {
           statCard('cardHoje', 'Entregas hoje', String(hoje.length), retiradas + (retiradas === 1 ? ' retirada · ' : ' retiradas · ') + (hoje.length - retiradas) + (hoje.length - retiradas === 1 ? ' entrega' : ' entregas'), function () { AG.aba = 'dia'; AG.data = hojeD; go('agenda'); }),
           statCard('cardVendas', 'Vendas do mês', U.money(rel.vendas.total), rel.vendas.pedidos + (rel.vendas.pedidos === 1 ? ' pedido' : ' pedidos'), function () { FN.aba = 'resumo'; FN.preset = 'mes'; go('financeiro'); }),
           statCard('cardAReceber', 'A receber', U.money(receber.total), receber.pedidos.length + (receber.pedidos.length === 1 ? ' pedido com saldo' : ' pedidos com saldo'), function () { FN.aba = 'receber'; go('financeiro'); }),
-          statCard('cardLucroMes', 'Lucro do mês', U.money(rel.vendas.lucro_estimado), rel.vendas.margem_pct === null ? 'estimado' : 'margem ' + pct(rel.vendas.margem_pct), function () { FN.aba = 'resumo'; FN.preset = 'mes'; go('financeiro'); })),
+          statCard('cardLucroMes', 'Lucro do mês', lucroTxt(rel.vendas), rel.vendas.sem_custo ? 'sem ' + U.money(rel.vendas.sem_custo) + ' em itens sem custo' : rel.vendas.margem_pct === null ? 'estimado' : 'margem ' + pct(rel.vendas.margem_pct), function () { FN.aba = 'resumo'; FN.preset = 'mes'; go('financeiro'); })),
         h('div', { class: 'grid', style: 'grid-template-columns:repeat(auto-fit,minmax(300px,1fr));align-items:start' },
           h('div', { class: 'dark-card entregas' }, h('h2', { style: 'margin-bottom:6px' }, 'Entregas de ', h('em', null, 'hoje')),
             hoje.length ? hoje.map(function (x) {
@@ -2182,6 +2222,7 @@ window.Arte = (function () {
             h('td', { class: 'num ' + (v > 0 ? 'danger-text' : 'ok-text') }, v === null ? '—' : (v > 0 ? '+' : '') + String(v).replace('.', ',') + '%'));
         })))) : null), { noFocus: true });
   }
+  function lucroTxt(v) { return v.lucro_estimado === null ? '—' : U.money(v.lucro_estimado); }   // null: nenhum item vendido tem custo
   function pct(v) { return v === null || v === undefined ? '—' : String(Math.round(v * 10) / 10).replace('.', ',') + '%'; }
 
   /* Receita: ficha técnica */
@@ -2383,7 +2424,7 @@ window.Arte = (function () {
     }).catch(failView);
   }
   function thumb(p) {
-    return p.foto_url ? h('img', { class: 'thumb', src: p.foto_url, alt: '', loading: 'lazy' }) : h('img', { class: 'thumb', src: window.LOGO_MARK, alt: '' });
+    return p.foto_url ? h('img', { class: 'thumb', src: U.foto(p.foto_url, 160), alt: '', loading: 'lazy' }) : h('img', { class: 'thumb', src: window.LOGO_MARK, alt: '' });
   }
   function produtoItem(p) {
     var c = p.custos, lucros = c.tamanhos.filter(function (t) { return t.lucro_pct !== null; }).map(function (t) { return t.lucro_pct; });
@@ -2562,6 +2603,7 @@ window.Arte = (function () {
       syncVenda();
       btn.onclick = function () {
         U.busy(btn, call('produtos.save', dados())).then(function (np) {
+          m.salvo();
           var novo = !p; p = np; PMETA = null;   // sugestões de subcategoria mudam
           U.toast('Produto salvo.', 'ok');
           if (novo) { renderFoto(np); return; }   // continua aberto para enviar a foto
@@ -2584,7 +2626,7 @@ window.Arte = (function () {
     return i.produto_nome + (i.tamanho_nome && i.tamanho_nome !== 'Único' ? ' ' + i.tamanho_nome : '') + (i.sabor_nome ? ' · ' + i.sabor_nome : '') +
       (i.adicionais && i.adicionais.length ? ' + ' + i.adicionais.map(function (a) { return a.nome; }).join(', ') : '');
   }
-  function contarNovos() { call('pedidos.list', { grupo: 'novos' }).then(function (r) { setBadge('pedidos', r.contagem.novos); }, function () {}); }
+  function contarNovos() { dadosInicio().then(function (r) { setBadge('pedidos', r.contagem.novos); }, function () {}); }
   function setBadge(view, n) {
     document.querySelectorAll('.nav-btn[data-view=' + view + ']').forEach(function (b) {
       var d = b.querySelector('.dot'); if (d) d.remove();
@@ -2699,7 +2741,7 @@ window.Arte = (function () {
           h('tr', { class: 'total-row' }, h('td', null, h('b', null, 'Total')), h('td', { class: 'num' }, h('b', { id: 'pedidoTotal' }, U.money(p.total)))),
           linha(p.sinal_percentual === 100 ? 'A pagar para confirmar (100%)' : 'Sinal para confirmar (' + p.sinal_percentual + '%)', U.money(p.valor_exigido)),
           linha('Pago', U.money(p.pago)), linha('Falta', U.money(p.falta_pagar)),
-          p.custo_total ? linha('Custo estimado', U.money(p.custo_total), 'xs muted') : null))),
+          p.custo_total ? linha('Custo estimado' + (p.custo_parcial ? ' (só dos itens com composição)' : ''), U.money(p.custo_total), 'xs muted') : null))),
         p.observacoes_internas ? h('p', { class: 'small muted' }, h('b', null, 'Anotações: '), p.observacoes_internas) : null,
         p.motivo_cancelamento ? h('div', { class: 'alert danger' }, 'Motivo: ' + p.motivo_cancelamento) : null,
         h('div', { class: 'row acoes' }, acoes),
@@ -3515,6 +3557,7 @@ window.Arte = (function () {
           return h('button', { type: 'button', 'aria-pressed': FN.preset === x[0] ? 'true' : 'false', onclick: function () { FN.preset = x[0]; viewFinanceiro(); } }, x[1]);
         })), FN.preset === 'outro' ? h('div', { class: 'row', style: 'gap:6px' }, de, h('span', { class: 'xs' }, 'a'), ate) : h('span', { class: 'xs muted' }, U.br(FN.de) + ' a ' + U.br(FN.ate))) : null,
       body));
+    var sel = content.querySelector('.seg [aria-pressed=true]'); if (sel) sel.parentNode.scrollLeft = sel.offsetLeft - sel.parentNode.offsetLeft - 60;   // período escolhido à vista no celular
     ometa().then(function () {
       if (FN.aba === 'resumo') finResumo(body);
       if (FN.aba === 'recebimentos') finRecebimentos(body);
@@ -3529,17 +3572,18 @@ window.Arte = (function () {
       U.mount(body, h('div', { class: 'stack' },
         h('div', { class: 'grid cols-4' },
           stat('Vendas', U.money(v.total), v.pedidos + ' pedido(s) · ticket ' + U.money(v.ticket_medio), 'statVendas'),
-          stat('Lucro estimado', U.money(v.lucro_estimado), v.margem_pct === null ? '' : 'margem ' + pct(v.margem_pct) + ' sobre os itens', 'statLucro'),
+          stat('Lucro estimado', lucroTxt(v), v.lucro_estimado === null ? 'cadastre a composição dos produtos' : v.margem_pct === null ? '' : 'margem ' + pct(v.margem_pct) + (v.sem_custo ? ' sobre os itens com custo' : ' sobre os itens'), 'statLucro'),
           stat('Recebido', U.money(rc.liquido), rc.devolvido ? 'devolvido ' + U.money(rc.devolvido) : 'pagamentos lançados no período', 'statRecebido'),
           stat('Taxas do cartão', U.money(rc.taxas_cartao), 'pagas pelos clientes (acréscimo)')),
         h('div', { class: 'card stack' }, h('h3', null, 'Como foi calculado'),
           h('table', null, h('tbody', null,
             h('tr', null, h('td', null, 'Itens vendidos'), h('td', { class: 'num' }, U.money(v.itens))),
-            v.desconto ? h('tr', null, h('td', null, 'Descontos'), h('td', { class: 'num' }, '− ' + U.money(v.desconto))) : null,
+            v.sem_custo ? h('tr', null, h('td', null, 'Itens sem custo cadastrado (fora do lucro)'), h('td', { class: 'num' }, '− ' + U.money(v.sem_custo))) : null,
+            v.desconto_com_custo ? h('tr', null, h('td', null, v.sem_custo ? 'Descontos (parte dos itens com custo)' : 'Descontos'), h('td', { class: 'num' }, '− ' + U.money(v.desconto_com_custo))) : null,
             h('tr', null, h('td', null, 'Custo das receitas (no dia do pedido)'), h('td', { class: 'num' }, '− ' + U.money(v.custo))),
-            h('tr', { class: 'total-row' }, h('td', null, h('b', null, 'Lucro estimado')), h('td', { class: 'num' }, h('b', null, U.money(v.lucro_estimado)))),
+            h('tr', { class: 'total-row' }, h('td', null, h('b', null, 'Lucro estimado')), h('td', { class: 'num' }, h('b', null, lucroTxt(v)))),
             h('tr', null, h('td', { class: 'xs muted' }, 'Taxas de entrega (à parte)'), h('td', { class: 'num xs muted' }, U.money(v.entrega))))),
-          v.sem_custo ? h('p', { class: 'xs warn-text', style: 'margin:0' }, U.money(v.sem_custo) + ' em itens sem custo cadastrado (avulsos ou produtos sem composição) entram como lucro integral.') : null,
+          v.sem_custo ? h('p', { class: 'xs warn-text', style: 'margin:0' }, U.money(v.sem_custo) + ' em itens avulsos ou produtos sem composição não entram no lucro. Cadastre a composição em Produtos para calcular as próximas vendas.') : null,
           h('p', { class: 'xs muted', style: 'margin:0' }, 'Vendas = pedidos confirmados, em produção, prontos ou entregues com data no período.')),
         r.formas.length ? h('div', { class: 'card stack' }, h('h3', null, 'Recebimentos por forma'), h('div', { class: 'table-wrap' }, h('table', null,
           h('thead', null, h('tr', null, h('th', null, 'Forma'), h('th', { class: 'num' }, 'Lançamentos'), h('th', { class: 'num' }, 'Abatido nos pedidos'), h('th', { class: 'num' }, 'Cobrado'))),
@@ -3724,7 +3768,9 @@ window.Arte = (function () {
   /* ---------------- Inicialização ---------------- */
   function boot() {
     memCarregar();
-    shell(); go('inicio'); contarNovos();
+    shell();
+    var ini = rota() || 'inicio'; history.replaceState(null, '', '#' + ini);
+    go(ini, false, true); if (ini !== 'inicio') contarNovos();
     // adianta, em segundo plano e aos poucos, os dados das telas mais usadas (abrem na hora no primeiro clique)
     var fila = [function () { return pmeta(); }, function () { return ometa(); }, function () { return call('produtos.list'); },
       function () { return call('receitas.meta'); }, function () { return call('receitas.list'); }, function () { return call('insumos.list'); },
@@ -3747,9 +3793,10 @@ window.Arte = (function () {
     U.mount(root, U.loading());
     Auth.init().then(function () {
       if (!Auth.hasSession()) return loginScreen();
+      dadosInicio().catch(function () {});   // adianta o Início enquanto o acesso é conferido (o servidor valida as duas chamadas)
       return call('admin.me').then(function (u) { ME = u; boot(); }, function (e) {
         if (e && e.code === 'NETWORK') return falhaInicio(e);   // sem internet: não desconecta
-        Auth.logout(); loginScreen(e && e.code === 'FORBIDDEN' ? e.message : null);
+        MEM = {}; Auth.logout(); loginScreen(e && e.code === 'FORBIDDEN' ? e.message : null);
       });
     }).catch(falhaInicio);
   }

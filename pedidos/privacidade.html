@@ -8,7 +8,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" type="image/png" href="../favicon.png">
   <link rel="apple-touch-icon" href="../icones/apple-touch-icon.png">
-  <script src="../config.js?v=0.9.5"></script>
+  <script src="../config.js?v=0.9.6"></script>
   <meta name="description" content="Política de privacidade do site de pedidos da RM Cozinha &amp; Confeitaria.">
   <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -27,13 +27,13 @@
   --c-blue: #cde2ee;
   --c-yellow: #ffd07f;
   --c-lilac: #d6cfe0;
-  --c-accent: #e2707f;
+  --c-accent: #d95c6e;           /* 3,5:1 no fundo: títulos grandes e detalhes */
   --c-accent-text: #b84a5a;    /* rosa com contraste para texto */
   --c-bg: #fff6f4;             /* rosado bem claro do fundo */
   --c-cream: #fff3db;          /* creme da logo */
   --c-surface: #ffffff;
   --c-text: #2d2320;
-  --c-muted: #8a7469;
+  --c-muted: #786358;            /* 4,8:1 ou mais em todos os fundos */
   --c-border: #f3e3de;
   --c-ok: #2f7a57;   --c-ok-soft: #e3f2ea;
   --c-warn: #8a5a12; --c-warn-soft: #fbf0dc;
@@ -199,8 +199,8 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
 .tabs button[aria-selected=true] { background: var(--c-primary); border-color: var(--c-primary); color: #fff; }
 .tabs button[aria-selected=true] .badge { background: var(--c-accent); color: #fff; }
 .tabs .count { margin-left: 4px; }
-.seg { display: inline-flex; border: 1.5px solid var(--c-border); border-radius: var(--radius-pill); padding: 3px; background: #fff; }
-.seg button { border: 0; background: none; border-radius: var(--radius-pill); padding: 6px 14px; font: 700 var(--fs-sm) var(--f-body); color: var(--c-muted); cursor: pointer; min-height: 34px; }
+.seg { max-width: 100%; overflow-x: auto; scrollbar-width: none; display: inline-flex; border: 1.5px solid var(--c-border); border-radius: var(--radius-pill); padding: 3px; background: #fff; }
+.seg button { border: 0; background: none; border-radius: var(--radius-pill); padding: 6px 14px; font: 700 var(--fs-sm) var(--f-body); color: var(--c-muted); cursor: pointer; min-height: 34px; white-space: nowrap; flex: none; }
 .seg button[aria-pressed=true] { background: var(--c-primary); color: #fff; }
 .stat { display: flex; flex-direction: column; gap: 2px; }
 .stat b { font: 400 2rem/1.1 var(--f-title); color: var(--c-primary-strong); order: 2; }
@@ -227,6 +227,8 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
 .selos { display: flex; gap: 10px; overflow-x: auto; scrollbar-width: none; padding: 2px; }
 .selos span { flex: none; display: inline-flex; align-items: center; gap: 7px; background: #fff; border: 1.5px solid var(--c-border); border-radius: var(--radius-pill); padding: 8px 15px; font-size: 13px; font-weight: 700; color: var(--c-primary-strong); }
 .selos span::before { content: '✦'; color: var(--c-accent); }
+/* Algarismos alinhados na Playfair: sem isso o zero parece a letra "o" (depois de cada "font:", que zera a opção) */
+h1, h2, .pf, .stat b { font-variant-numeric: lining-nums; }
 </style>
 
   <style>
@@ -415,25 +417,42 @@ var U = (function () {
   var openModals = [];
   function modal(title, body, opts) {
     opts = opts || {};
-    var back = h('div', { class: 'modal-back' });
-    var close = function () { back.remove(); openModals.splice(openModals.indexOf(close), 1); if (opts.onClose) opts.onClose(); };
+    var back = h('div', { class: 'modal-back' }), fechado = false, item = { alterado: false };
+    var close = function () {
+      if (fechado) return;
+      fechado = true; back.remove();
+      var i = openModals.indexOf(item); if (i >= 0) openModals.splice(i, 1);
+      if (opts.onClose) opts.onClose();
+    };
+    // fechar pelo X, clique fora, Esc ou "voltar": com algo digitado e não salvo, pergunta antes
+    var tentar = item.tentar = function () {
+      if (!item.alterado) return close();
+      confirmDialog('Descartar alterações?', 'O que você preencheu ainda não foi salvo.', 'Descartar', 'danger', 'Continuar editando')
+        .then(function (sim) { if (sim) close(); });
+    };
     var box = h('div', { class: 'modal', role: 'dialog', 'aria-modal': 'true', 'aria-label': title },
-      h('div', { class: 'modal-head' }, h('h2', { text: title }), h('button', { class: 'btn ghost', 'aria-label': 'Fechar', onclick: close }, '✕')),
+      h('div', { class: 'modal-head' }, h('h2', { text: title }), h('button', { class: 'btn ghost', 'aria-label': 'Fechar', onclick: tentar }, '✕')),
       body);
     back.appendChild(box);
-    back.addEventListener('mousedown', function (ev) { if (ev.target === back) close(); });
+    back.addEventListener('mousedown', function (ev) { if (ev.target === back) tentar(); });
+    if (!opts.semAviso) ['input', 'change'].forEach(function (t) {
+      box.addEventListener(t, function (ev) { if (ev.target.type !== 'file') item.alterado = true; });   // foto é gravada na hora
+    });
     document.body.appendChild(back);
-    openModals.push(close);
+    openModals.push(item);
     var f = box.querySelector('input,select,textarea'); if (f && !opts.noFocus) setTimeout(function () { f.focus(); }, 50);
-    return { close: close, el: box, body: body };
+    return { close: close, el: box, body: body, salvo: function () { item.alterado = false; } };
   }
-  document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape' && openModals.length) openModals[openModals.length - 1](); });
-  function confirmDialog(title, text, okLabel, kind) {
+  document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape' && openModals.length) fecharTopo(); });
+  window.addEventListener('beforeunload', function (ev) { if (openModals.some(function (m) { return m.alterado; })) { ev.preventDefault(); ev.returnValue = ''; } });
+  /** Tenta fechar a janela de cima. Devolve false se não havia nenhuma aberta. */
+  function fecharTopo() { if (!openModals.length) return false; openModals[openModals.length - 1].tentar(); return true; }
+  function confirmDialog(title, text, okLabel, kind, cancelLabel) {
     return new Promise(function (resolve) {
       var m;
       var body = h('div', { class: 'stack' }, h('p', { text: text }),
         h('div', { class: 'row', style: 'justify-content:flex-end' },
-          h('button', { class: 'btn secondary', onclick: function () { m.close(); resolve(false); } }, 'Voltar'),
+          h('button', { class: 'btn secondary', onclick: function () { m.close(); resolve(false); } }, cancelLabel || 'Voltar'),
           h('button', { class: 'btn ' + (kind || ''), onclick: function () { m.close(); resolve(true); } }, okLabel || 'Confirmar')));
       m = modal(title, body, { noFocus: true });
     });
@@ -448,8 +467,12 @@ var U = (function () {
   function uid() { return (crypto.randomUUID ? crypto.randomUUID() : Date.now() + '-' + Math.random().toString(36).slice(2)); }
   /** Link do WhatsApp (wa.me) com mensagem opcional. */
   function waLink(num, msg) { return 'https://wa.me/' + String(num || '').replace(/\D/g, '') + (msg ? '?text=' + encodeURIComponent(msg) : ''); }
+  /** Texto para busca: minúsculas e sem acentos. */
+  function norm(s) { return String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''); }
+  /** Foto do Drive na largura pedida (o servidor manda a de 1000 px). */
+  function foto(url, w) { return String(url || '').replace(/([?&]sz=)w\d+/, '$1w' + w); }
   function heartLine() { var d = h('div', { class: 'heart-line', 'aria-hidden': 'true' }); d.innerHTML = '<svg viewBox="0 0 24 24"><path d="M12 21s-8-5-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 10c0 6-8 11-8 11z"/></svg>'; return d; }
-  return { heartLine: heartLine, h: h, mount: mount, clear: clear, addDays: addDays, weekday: weekday, today: today, br: br, longDate: longDate, monthName: monthName,
+  return { heartLine: heartLine, norm: norm, foto: foto, fecharTopo: fecharTopo, temModal: function () { return openModals.length > 0; }, h: h, mount: mount, clear: clear, addDays: addDays, weekday: weekday, today: today, br: br, longDate: longDate, monthName: monthName,
     money: money, dur: dur, phone: phone, maskPhone: maskPhone, toast: toast, fail: fail, loading: loading, modal: modal,
     confirm: confirmDialog, busy: busy, field: field, uid: uid, waLink: waLink, DIAS: DIAS, DIAS_C: DIAS_C, MESES: MESES };
 })();
