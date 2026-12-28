@@ -20,7 +20,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" type="image/png" href="../favicon.png">
   <link rel="apple-touch-icon" href="../icones/apple-touch-icon.png">
-  <script src="../config.js?v=0.9.7"></script>
+  <script src="../config.js?v=0.9.9"></script>
   <meta name="description" content="RM Cozinha &amp; Confeitaria — doces e salgados sob encomenda em Passo Fundo/RS.">
   <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -263,6 +263,13 @@ h1, h2, .pf, .stat b { font-variant-numeric: lining-nums; }
       .extra { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
       .precos div { flex-wrap: wrap; gap: 0 var(--sp-2); }
       .prod .sit { top: 8px; left: 8px; right: 8px; } .prod .sit .badge { font-size: .65rem; padding: 3px 8px; white-space: normal; line-height: 1.25; } }
+    /* Celular: selos e categorias quebram linha em vez de rolar para o lado (nada fica escondido) */
+    @media (max-width: 560px) {
+      .selos { flex-wrap: wrap; gap: 7px; overflow: visible; }
+      .selos span { padding: 6px 11px; font-size: 12px; gap: 5px; } .selos span:nth-child(2) { order: 1; }   /* o mais longo por último: fecha em 3 linhas */
+      .circles { display: grid; grid-template-columns: repeat(auto-fit, minmax(60px, 1fr)); gap: 12px 6px; overflow: visible; }
+      .circles .circle { width: auto; min-width: 0; font-size: 12px; } .circles .circle > span { width: 54px; height: 54px; }
+    }
     .prod { background: #fff; border-radius: 22px; overflow: hidden; box-shadow: var(--shadow); display: flex; flex-direction: column; position: relative; }
     .prod .foto { aspect-ratio: 4 / 3; width: 100%; object-fit: cover; background: linear-gradient(160deg, #f9dcd6, #f1bfb5); }
     .prod .foto.vazia { object-fit: contain; padding: 16%; background: #fff3db; }   /* mesma cor do fundo do emblema */
@@ -317,6 +324,26 @@ h1, h2, .pf, .stat b { font-variant-numeric: lining-nums; }
     .esq i { display: block; margin: 14px; height: 14px; border-radius: 7px; background: var(--c-primary-soft); } .esq i:first-child { margin: 0; height: auto; aspect-ratio: 4 / 3; border-radius: 0; } .esq i:last-child { width: 55%; }
     @media (prefers-reduced-motion: no-preference) { .esq i { animation: pulsar 1.2s ease-in-out infinite alternate; } }
     @keyframes pulsar { to { opacity: .45; } }
+    /* Efeitos (referência: site da Apple). Só para quem não pediu "reduzir movimento"; cada item se move uma única vez. */
+    .moldura { overflow: hidden; }
+    @media (prefers-reduced-motion: no-preference) {
+      .ent { animation: ent .7s var(--ease) both; animation-delay: calc(var(--i, 0) * 80ms); }
+      .rv { opacity: 0; transform: translateY(26px) scale(.985); }
+      .rv.cta { transform: scale(.92); opacity: .25; }
+      .rv.in { opacity: 1; transform: none; transition: opacity .5s var(--ease), transform .6s var(--ease); transition-delay: calc(var(--i, 0) * 60ms); }
+      .rv.cta.in { transition-duration: .8s; }
+      .prod .foto { transition: transform .6s var(--ease); }
+      @media (hover: hover) { .prod:hover .foto:not(.vazia) { transform: scale(1.06); } }
+      .prod:active .foto:not(.vazia) { transform: scale(1.06); }
+      .cartbar.sobe { animation: sobe .5s var(--ease) both; }
+      @supports (animation-timeline: scroll()) {
+        @media (min-width: 860px) { .hero .logo { animation: prof linear both; animation-timeline: scroll(root); animation-range: 0 600px; } }
+      }
+    }
+    @media print { .rv { opacity: 1 !important; transform: none !important; } }
+    @keyframes ent { from { opacity: 0; transform: translateY(22px); } }
+    @keyframes sobe { from { opacity: 0; transform: translateY(110%); } }
+    @keyframes prof { to { translate: 0 40px; } }
     footer { text-align: center; font-size: var(--fs-xs); color: var(--c-muted); padding: 0 var(--sp-4) calc(var(--sp-6) + 80px); }
     footer a { color: inherit; }
   </style>
@@ -324,7 +351,7 @@ h1, h2, .pf, .stat b { font-variant-numeric: lining-nums; }
 <body class="portal">
   <!-- Primeira visita: a página aparece na hora e o cardápio entra quando o servidor responde. -->
   <main id="root" aria-busy="true"><header class="topo-site"><div class="in"><img id="esqLogo" alt="RM Cozinha &amp; Confeitaria" width="104" height="69"></div></header>
-    <section class="hero"><div><h1>Doces e salgados <em>feitos com carinho</em> para a sua festa</h1></div></section>
+    <section class="hero"><div><h1 class="ent">Doces e salgados <em>feitos com carinho</em> para a sua festa</h1></div></section>
     <section class="wrap"><h2>Cardápio</h2><p class="sr-only" role="status">Carregando o cardápio…</p>
       <div class="grid-p" aria-hidden="true"><div class="esq"><i></i><i></i><i></i></div><div class="esq"><i></i><i></i><i></i></div><div class="esq"><i></i><i></i><i></i></div><div class="esq"><i></i><i></i><i></i></div></div></section></main>
   <script>if (/[?&]p=/.test(location.search)) document.getElementById('root').innerHTML = '<div class="loading"><div class="spinner" aria-label="Carregando"></div></div>';</script>
@@ -537,8 +564,9 @@ var U = (function () {
       var box = document.getElementById('cartbar');
       var mostra = TELA === 'inicio' && CART.length > 0 && !!CARD;
       document.body.classList.toggle('com-carrinho', mostra);
+      var nova = !box.firstChild;   // sobe só quando aparece, não a cada item
       if (!mostra) return U.clear(box);
-      U.mount(box, h('div', { class: 'cartbar', role: 'region', 'aria-label': 'Seu pedido' },
+      U.mount(box, h('div', { class: 'cartbar' + (nova ? ' sobe' : ''), role: 'region', 'aria-label': 'Seu pedido' },
         h('div', { class: 'grow' }, h('b', null, 'Seu pedido'), h('div', { class: 'xs', style: 'opacity:.85' }, CART.length + (CART.length === 1 ? ' item · ' : ' itens · ') + money(subtotal()))),
         h('button', { class: 'btn', id: 'btnFinalizar', onclick: function () { abrir('checkout'); } }, 'Finalizar')));
     }
@@ -578,6 +606,32 @@ var U = (function () {
       if (p) { TELA = 'pedido'; return acompanhar(p); }
       if (alvo !== TELA) mostrar(alvo);
     });
+    /* Aparecer ao rolar: marca os itens ainda não vistos e solta cada um quando entra na tela. Sem suporte, tudo já nasce visível. */
+    var VISTOS = {}, OLHO = null, ENTRADA = true;
+    var MOVE = 'IntersectionObserver' in window && !(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+    function revelar() {
+      if (!MOVE) return;
+      if (OLHO) OLHO.disconnect();
+      var limpar = function (el) { el.classList.remove('rv', 'in'); el.style.removeProperty('--i'); };
+      OLHO = new IntersectionObserver(function (l) {
+        l = l.filter(function (x) { return x.isIntersecting; }); if (!l.length) return;
+        l.forEach(function (x) {
+          var el = x.target; OLHO.unobserve(el); VISTOS[el._rv] = true; el.classList.add('in');
+          setTimeout(limpar, 1300, el);
+        });
+        // quem pulou direto para baixo: o que ficou para cima já aparece pronto
+        Array.prototype.forEach.call(root.querySelectorAll('.rv:not(.in)'), function (el) {
+          if (el.getBoundingClientRect().bottom < 0) { OLHO.unobserve(el); VISTOS[el._rv] = true; limpar(el); }
+        });
+      }, { rootMargin: '0px 0px -5% 0px' });
+      Array.prototype.forEach.call(root.querySelectorAll('.wrap > h2, .wrap section > h3, .subcat, .prod, .cta'), function (el) {
+        var sec = el.closest('section[id]'), k = (sec ? sec.id : '') + '|' + (el.getAttribute('data-id') || el.textContent);
+        if (VISTOS[k]) return;
+        el._rv = k; el.classList.add('rv');
+        if (el.classList.contains('prod')) el.style.setProperty('--i', Array.prototype.indexOf.call(el.parentNode.children, el) % (window.innerWidth <= 560 ? 2 : 4));
+        OLHO.observe(el);
+      });
+    }
     function falha(e) {
       U.mount(root, h('div', { class: 'narrow-wrap stack center' }, h('img', { src: window.LOGO_SRC, alt: 'RM Cozinha & Confeitaria', style: 'width:min(320px,80vw);margin:0 auto' }),
         h('div', { class: 'alert danger', role: 'alert' }, e.message), h('button', { class: 'btn', onclick: function () { location.reload(); } }, 'Tentar novamente')));
@@ -651,6 +705,12 @@ var U = (function () {
             h('button', { class: 'btn', onclick: function () { abrir('personalizado'); } }, 'Pedir orçamento'))) : null,
         CFG.instagram ? h('p', { class: 'center small' }, h('a', { href: 'https://instagram.com/' + CFG.instagram, target: '_blank', rel: 'noopener' }, '@' + CFG.instagram)) : null]);
       desenhar();
+      revelar();
+      if (ENTRADA) {   // só na abertura; se o esqueleto já mostrou o título, ele não se move de novo
+        ENTRADA = false;
+        var topoEls = root.querySelectorAll((copia ? '.hero h1, ' : '') + '.hero .apres, .hero .acts, .selos');
+        Array.prototype.forEach.call(topoEls, function (el, i) { el.classList.add('ent'); el.style.setProperty('--i', i); });
+      }
       barra();
     }
     function situacao(p) {
@@ -665,8 +725,8 @@ var U = (function () {
       if (p.adicionais.length) extras.push('Adicionais: ' + p.adicionais.map(function (a) { return a.nome + ' +' + money(a.preco); }).join(', '));
       var esgotado = p.modo_venda === 'VITRINE' && !(p.disponivel > 0);
       return h('article', { class: 'prod', 'data-id': p.id },
-        p.foto_url ? h('img', { class: 'foto', loading: 'lazy', sizes: '(max-width: 560px) 46vw, 270px', srcset: U.foto(p.foto_url, 300) + ' 300w, ' + U.foto(p.foto_url, 600) + ' 600w', src: U.foto(p.foto_url, 600), alt: p.nome })
-          : h('img', { class: 'foto vazia', src: window.LOGO_MARK, alt: '', loading: 'lazy' }),
+        h('div', { class: 'moldura' }, p.foto_url ? h('img', { class: 'foto', loading: 'lazy', sizes: '(max-width: 560px) 46vw, 270px', srcset: U.foto(p.foto_url, 300) + ' 300w, ' + U.foto(p.foto_url, 600) + ' 600w', src: U.foto(p.foto_url, 600), alt: p.nome })
+          : h('img', { class: 'foto vazia', src: window.LOGO_MARK, alt: '', loading: 'lazy' })),
         h('div', { class: 'sit' }, situacao(p)),
         h('div', { class: 'body' }, h('h3', null, p.nome), p.descricao ? h('p', { class: 'desc' }, p.descricao) : null,
           h('div', { class: 'precos' }, p.tamanhos.map(function (t) {
@@ -707,10 +767,10 @@ var U = (function () {
           return h('label', { class: 'check' }, h('input', { type: 'checkbox', onchange: function (ev) {
             it.adicionais = ev.target.checked ? it.adicionais.concat([a.id]) : it.adicionais.filter(function (x) { return x !== a.id; }); atualiza(); } }), h('span', null, a.nome + ' +' + money(a.preco)));
         })) : null,
-        h('div', { class: 'stack', style: 'gap:6px' }, h('span', { class: 'label' }, 'Quantidade (' + (p.unidade_venda === 'KG' ? 'kg' : 'unidades') + ')'),
+        h('div', { class: 'stack', style: 'gap:6px' }, h('span', { class: 'label', style: 'display:block' }, 'Quantidade (' + (p.unidade_venda === 'KG' ? 'kg' : 'unidades') + ')'),
           h('div', { class: 'stepper' }, h('button', { type: 'button', 'aria-label': 'Diminuir', onclick: function () { setQ(it.quantidade - p.multiplo); } }, '−'), q,
             h('button', { type: 'button', 'aria-label': 'Aumentar', id: 'btnMais', onclick: function () { setQ(it.quantidade + p.multiplo); } }, '+')),
-          h('small', { class: 'muted' }, 'Mínimo ' + qtdTxt(p, p.qtd_minima) + (p.multiplo > (p.unidade_venda === 'KG' ? 0.5 : 1) ? ', de ' + n(p.multiplo) + ' em ' + n(p.multiplo) : '') + (maxV < Infinity ? ' · ' + qtdTxt(p, maxV) + ' disponíveis' : ''))),
+          h('small', { class: 'muted', id: 'minItem', style: 'display:block' }, 'Mínimo ' + qtdTxt(p, p.qtd_minima) + (p.multiplo > (p.unidade_venda === 'KG' ? 0.5 : 1) ? ', de ' + n(p.multiplo) + ' em ' + n(p.multiplo) : '') + (maxV < Infinity ? ' · ' + qtdTxt(p, maxV) + ' disponíveis' : ''))),
         U.field('Observação (opcional)', obs), addBtn), { noFocus: true, semAviso: true, onClose: function () {
         if (JANELA) { JANELA = null; if (history.state && history.state.tela === 'item') history.back(); }   // fechada na tela: desfaz o passo do histórico
         if (PENDENTE) redesenhar();
