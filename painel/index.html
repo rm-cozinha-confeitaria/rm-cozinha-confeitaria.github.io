@@ -8,7 +8,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" type="image/png" href="../favicon.png">
   <link rel="apple-touch-icon" href="../icones/apple-touch-icon.png">
-  <script src="../config.js?v=0.9.3"></script>
+  <script src="../config.js?v=0.9.5"></script>
   <meta name="robots" content="noindex, nofollow">
   <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -176,6 +176,8 @@ input[type=checkbox] { width: 20px; min-height: 20px; height: 20px; accent-color
 
 /* Tabelas/listas */
 .list { display: flex; flex-direction: column; gap: var(--sp-2); }
+.subgrupo + .subgrupo { margin-top: var(--sp-3); }
+.subcat { font: 700 var(--fs-sm)/1.3 var(--f-body); color: var(--c-muted); text-transform: uppercase; letter-spacing: .06em; margin: var(--sp-2) 0 var(--sp-2); }
 .item { display: flex; gap: var(--sp-3); align-items: center; padding: var(--sp-3) var(--sp-4); background: #fff; border: 1.5px solid transparent; border-radius: 18px; box-shadow: 0 2px 10px rgba(75, 26, 10, .04); }
 .item.clickable { cursor: pointer; transition: transform .15s, border-color .15s; } .item.clickable:hover { border-color: var(--c-pink-soft); transform: translateY(-1px); }
 .item .grow { min-width: 0; overflow-wrap: anywhere; }
@@ -1645,10 +1647,14 @@ window.Arte = (function () {
 
   /* ---------- cardápio (várias páginas quando não cabe) ---------- */
   function linhasCardapio(ctx, F, o) {
-    var w0 = F.w - 2 * 80, linhas = [], ultimaCat = null, nomes = o.categorias || {}, imgs = o._imgs || null, MINI = miniTam(F);
+    var w0 = F.w - 2 * 80, linhas = [], ultimaCat = null, ultimaSub = null, nomes = o.categorias || {}, imgs = o._imgs || null, MINI = miniTam(F);
+    var comSub = {};   // categorias em que algum produto escolhido tem subcategoria
+    (o.produtos || []).forEach(function (p) { if (String(p.subcategoria || '').trim()) comSub[p.categoria] = true; });
     (o.produtos || []).forEach(function (p) {
       var w = imgs ? w0 - MINI - 26 : w0;
-      if (p.categoria !== ultimaCat) { linhas.push({ tipo: 'cat', texto: nomes[p.categoria] || p.categoria, h: 92 }); ultimaCat = p.categoria; }
+      if (p.categoria !== ultimaCat) { linhas.push({ tipo: 'cat', texto: nomes[p.categoria] || p.categoria, h: 92 }); ultimaCat = p.categoria; ultimaSub = null; }
+      var sc = String(p.subcategoria || '').trim();
+      if (comSub[p.categoria] && sc.toLowerCase() !== ultimaSub) { linhas.push({ tipo: 'sub', texto: sc || 'Outros', h: 62 }); ultimaSub = sc.toLowerCase(); }
       var precos = o.mostrarPreco ? precosProduto(p) : [], unico = precos.length === 1 ? precos[0] : '', varios = precos.length > 1 ? precos.join('  ·  ') : '';
       ctx.font = fonte(700, 36, CORPO); var wp = unico ? (ctx.font = fonte(800, 34, CORPO), ctx.measureText(unico).width + 30) : 0;
       ctx.font = fonte(700, 36, CORPO); var nome = caber(ctx, p.nome, { font: function (t) { return fonte(700, t, CORPO); }, max: 36, min: 28, w: w - wp, linhas: 2 });
@@ -1657,7 +1663,7 @@ window.Arte = (function () {
       var desc = null; if (o.descricoes && p.descricao) desc = caber(ctx, p.descricao, { font: function (t) { return fonte(400, t, CORPO); }, max: 26, min: 24, w: w, linhas: 2 });
       var h = altura(nome) + sub.length * 36 + (desc ? altura(desc) + 2 : 0) + 22;
       if (imgs) h = Math.max(h, MINI + 22);
-      linhas.push({ tipo: 'item', nome: nome, unico: unico, sub: sub, desc: desc, h: h, cat: ultimaCat, img: imgs ? imgs[p.id] || null : undefined, inicial: String(p.nome || '?').charAt(0).toUpperCase() });
+      linhas.push({ tipo: 'item', nome: nome, unico: unico, sub: sub, desc: desc, h: h, cat: ultimaCat, subcat: comSub[p.categoria] ? (sc || 'Outros') : null, img: imgs ? imgs[p.id] || null : undefined, inicial: String(p.nome || '?').charAt(0).toUpperCase() });
     });
     return linhas;
   }
@@ -1678,10 +1684,15 @@ window.Arte = (function () {
   function paginasCardapio(F, linhas, y0, y1) {
     var pags = [[]], usado = 0, disp = y1 - y0;
     linhas.forEach(function (l, i) {
-      var precisa = l.h + (l.tipo === 'cat' && linhas[i + 1] ? linhas[i + 1].h : 0);
+      var precisa = l.h;   // título não fica sozinho no fim da página: leva junto os títulos seguintes e o 1º item
+      if (l.tipo !== 'item') for (var j = i + 1; j < linhas.length; j++) { precisa += linhas[j].h; if (linhas[j].tipo === 'item') break; }
       if (usado + precisa > disp && pags[pags.length - 1].length) {
         pags.push([]); usado = 0;
-        if (l.tipo === 'item') { var c = { tipo: 'cat', texto: null, cont: l.cat, h: 92 }; pags[pags.length - 1].push(c); usado += c.h; }
+        if (l.tipo !== 'cat') {
+          var cat = l.cat; for (var k = i; !cat && k < linhas.length; k++) cat = linhas[k].cat;
+          var c = { tipo: 'cat', texto: null, cont: cat, h: 92 }; pags[pags.length - 1].push(c); usado += c.h;
+          if (l.tipo === 'item' && l.subcat) { var sb = { tipo: 'sub', texto: l.subcat, h: 62 }; pags[pags.length - 1].push(sb); usado += sb.h; }
+        }
       }
       pags[pags.length - 1].push(l); usado += l.h;
     });
@@ -1693,6 +1704,11 @@ window.Arte = (function () {
     if (nPags === 1) y += Math.max(0, (y1 - y0 - tot) / 3);   // pouco conteúdo: não fica tudo colado no título
     if (E.id === 'divertido') { ctx.save(); ctx.fillStyle = C.choco; rr(ctx, m - 36, y - 6, w + 72, tot + 36, 44); ctx.fill(); ctx.fillStyle = '#fff'; rr(ctx, m - 36, y - 14, w + 72, tot + 36, 44); ctx.fill(); ctx.restore(); }
     pagina.forEach(function (l) {
+      if (l.tipo === 'sub') {
+        ctx.font = fonte(800, 27, CORPO); espacar(ctx, 5); ctx.fillStyle = E.id === 'editorial' ? '#b05a5f' : C.suave;
+        ctx.textAlign = E.id === 'editorial' ? 'center' : 'left'; ctx.fillText(l.texto.toUpperCase(), E.id === 'editorial' ? m + w / 2 : m, y + 40); espacar(ctx, 0);
+        y += l.h; return;
+      }
       if (l.tipo === 'cat') {
         var t = l.texto || ((nomes[l.cont] || l.cont) + ' (continuação)');
         if (E.id === 'editorial') { ctx.font = fonte(700, 30, CORPO); espacar(ctx, 8); ctx.fillStyle = '#b05a5f'; ctx.textAlign = 'center'; ctx.fillText('— ' + t.toUpperCase() + ' —', m + w / 2, y + 56); espacar(ctx, 0); y += l.h; return; }
@@ -1813,7 +1829,46 @@ window.Arte = (function () {
      com o servidor em segundo plano; se algo mudou, redesenha a tela. Qualquer gravação limpa a memória. */
   var LEITURA = /^(config\.get|admin\.me|producao\.lista|[a-z]+\.(list|get|meta|alertas|periodo|dias|receber))$/;
   var MEM = {}, MEM_FRESCO = 15000, MEM_MAX = 600000, memTimer = null;
-  function memLimpar() { MEM = {}; }
+  function memLimpar() { MEM = {}; memGuardar(true); }
+  /* Cópia da memória no aparelho (localStorage), por usuário: ao abrir o painel, as telas aparecem na hora
+     com os últimos dados e são conferidas com o servidor em seguida. Apagada ao sair e a cada gravação. */
+  var MEM_DIAS = 7, memSalvarT = null;
+  function memChaveLocal() { return ME && ME.email ? 'rm-mem:' + String(ME.email).toLowerCase() : null; }
+  function memGuardar(agora) {
+    clearTimeout(memSalvarT);
+    var faz = function () {
+      var ch = memChaveLocal(); if (!ch) return;
+      try {
+        var itens = {}, tam = 0;
+        Object.keys(MEM).forEach(function (k) {
+          var e = MEM[k]; if (!e.json || /^admin\./.test(k) || e.json.length > 400000 || tam > 2000000) return;
+          itens[k] = { t: e.t, json: e.json }; tam += e.json.length;
+        });
+        if (Object.keys(itens).length) localStorage.setItem(ch, JSON.stringify({ quando: Date.now(), itens: itens }));
+        else localStorage.removeItem(ch);
+      } catch (err) { /* sem espaço ou bloqueado: segue só com a memória da sessão */ }
+    };
+    if (agora) faz(); else memSalvarT = setTimeout(faz, 1000);
+  }
+  function memCarregar() {
+    var ch = memChaveLocal(); if (!ch) return;
+    try {
+      var d = JSON.parse(localStorage.getItem(ch) || 'null');
+      if (!d || !d.itens || Date.now() - d.quando > MEM_DIAS * 86400000) { localStorage.removeItem(ch); return; }
+      Object.keys(d.itens).forEach(function (k) {
+        var e = d.itens[k]; if (MEM[k]) return;
+        MEM[k] = { t: e.t, json: e.json, velho: true, p: Promise.resolve(JSON.parse(e.json)) };
+      });
+    } catch (err) { try { localStorage.removeItem(ch); } catch (e2) {} }
+  }
+  function memApagarAparelho() {
+    try { Object.keys(localStorage).forEach(function (k) { if (k.indexOf('rm-mem:') === 0) localStorage.removeItem(k); }); } catch (err) {}
+  }
+  /** Chave da memória: ignora campos vazios/falsos, para {todos:false} e {} serem a mesma consulta. */
+  function memChave(p) {
+    var o = {}; Object.keys(p || {}).sort().forEach(function (k) { var v = p[k]; if (v !== undefined && v !== null && v !== '' && v !== false) o[k] = v; });
+    return JSON.stringify(o);
+  }
   function memRedesenhar() {
     clearTimeout(memTimer);
     memTimer = setTimeout(function () {
@@ -1827,19 +1882,20 @@ window.Arte = (function () {
       memLimpar();
       return API.call(action, payload).then(function (r) { memLimpar(); return r; });
     }
-    var k = action + '|' + JSON.stringify(payload || {}), e = MEM[k], agora = Date.now(), tela = current;
+    var k = action + '|' + memChave(payload), e = MEM[k], agora = Date.now(), tela = current;
     var buscar = function () {
       var p = API.call(action, payload).then(function (r) {
         var antes = MEM[k] && MEM[k].json, json = JSON.stringify(r);
         MEM[k] = { t: Date.now(), json: json, p: Promise.resolve(r) };
+        memGuardar();
         if (e && antes !== json && tela === current) memRedesenhar();
         return r;
       }, function (err) { if (MEM[k] && MEM[k].p === p) delete MEM[k]; throw err; });
       if (!e) MEM[k] = { t: agora, p: p };
       return p;
     };
-    if (!e || agora - e.t > MEM_MAX) { e = null; return buscar(); }
-    if (agora - e.t > MEM_FRESCO && e.json) { e.t = agora; buscar().catch(function () {}); }
+    if (!e || (agora - e.t > MEM_MAX && !e.velho)) { e = null; return buscar(); }
+    if ((e.velho || agora - e.t > MEM_FRESCO) && e.json) { e.t = agora; e.velho = false; buscar().catch(function () {}); }
     return e.p.then(function (r) { return JSON.parse(JSON.stringify(r)); });   // cópia: a tela pode alterar o objeto
   }
   function svg(name) { var s = h('span', { class: 'ic', 'aria-hidden': 'true' }); s.innerHTML = '<svg viewBox="0 0 24 24">' + ICONS[name] + '</svg>'; return s; }
@@ -1907,7 +1963,7 @@ window.Arte = (function () {
       h('div', { class: 'item' }, h('span', { class: 'grow small' }, ME.nome + ' · ' + ME.perfil_nome),
         h('button', { class: 'btn secondary sm', onclick: function () { m.close(); sair(); } }, 'Sair'))), { noFocus: true });
   }
-  function sair() { Auth.logout().then(function () { ME = null; memLimpar(); loginScreen(); }); }
+  function sair() { memApagarAparelho(); MEM = {}; Auth.logout().then(function () { ME = null; MEM = {}; memApagarAparelho(); loginScreen(); }); }
   function go(id, quieto) {
     current = id;
     var v = VIEWS.filter(function (x) { return x.id === id; })[0];
@@ -2280,6 +2336,16 @@ window.Arte = (function () {
   /* ---------------- Produtos ---------------- */
   var PR = { busca: '', inativos: false }, PMETA = null;
   function pmeta() { return PMETA ? Promise.resolve(PMETA) : call('produtos.meta').then(function (m) { PMETA = m; return m; }); }
+  /** Agrupa produtos (já ordenados) por subcategoria; grupo sem nome fica por último. */
+  function gruposSub(lista) {
+    var out = [], idx = {};
+    lista.forEach(function (p) {
+      var nome = String(p.subcategoria || '').trim(), k = nome.toLowerCase();
+      if (!(k in idx)) { idx[k] = out.length; out.push({ nome: nome, itens: [] }); }
+      out[idx[k]].itens.push(p);
+    });
+    return out.filter(function (g) { return g.nome; }).concat(out.filter(function (g) { return !g.nome; }));
+  }
   function porUnidade(p) { var u = PMETA.unidades_venda[p.unidade_venda]; return '/' + u.sufixo; }
   function qtdTxt(p, n) { return p.unidade_venda === 'KG' ? num(n) + ' kg' : num(n) + ' un'; }
   function viewProdutos() {
@@ -2297,7 +2363,12 @@ window.Arte = (function () {
       var grupos = [];
       Object.keys(PMETA.categorias).forEach(function (c) {
         var g = l.filter(function (x) { return x.categoria === c; });
-        if (g.length) grupos.push(h('section', { style: 'margin-bottom:18px' }, h('h3', null, PMETA.categorias[c]), h('div', { class: 'list' }, g.map(produtoItem))));
+        if (!g.length) return;
+        var subs = gruposSub(g), soUm = subs.length === 1 && !subs[0].nome;
+        grupos.push(h('section', { style: 'margin-bottom:18px' }, h('h3', null, PMETA.categorias[c]),
+          soUm ? h('div', { class: 'list' }, g.map(produtoItem)) : subs.map(function (sg) {
+            return h('div', { class: 'subgrupo' }, h('h4', { class: 'subcat' }, sg.nome || 'Outros'), h('div', { class: 'list' }, sg.itens.map(produtoItem)));
+          })));
       });
       U.mount(lista, grupos);
     }
@@ -2337,17 +2408,17 @@ window.Arte = (function () {
       h('div', { class: 'row', style: 'justify-content:flex-end' }, btn)));
     btn.onclick = function () { U.busy(btn, call('produtos.estoque', { id: p.id, estoque: inp.value.replace(',', '.') })).then(function () { m.close(); U.toast('Quantidade atualizada.', 'ok'); viewProdutos(); }, U.fail); };
   }
-  /** Reduz a foto no navegador (até 1200 px, JPEG) antes de enviar. */
+  /** Reduz a foto no navegador (até 1000 px, JPEG) antes de enviar. */
   function reduzirFoto(file) {
     return new Promise(function (resolve, reject) {
       if (!/^image\//.test(file.type)) return reject({ message: 'Escolha um arquivo de imagem.' });
       var img = new Image(), url = URL.createObjectURL(file);
       img.onload = function () {
-        var max = 1200, w = img.naturalWidth, hh = img.naturalHeight, k = Math.min(1, max / Math.max(w, hh));
+        var max = 1000, w = img.naturalWidth, hh = img.naturalHeight, k = Math.min(1, max / Math.max(w, hh));
         var cv = document.createElement('canvas'); cv.width = Math.round(w * k); cv.height = Math.round(hh * k);
         var cx = cv.getContext('2d'); cx.fillStyle = '#fff'; cx.fillRect(0, 0, cv.width, cv.height); cx.drawImage(img, 0, 0, cv.width, cv.height);
         URL.revokeObjectURL(url);
-        resolve(cv.toDataURL('image/jpeg', 0.85));
+        resolve(cv.toDataURL('image/jpeg', 0.82));
       };
       img.onerror = function () { URL.revokeObjectURL(url); reject({ message: 'Não foi possível ler esta imagem.' }); };
       img.src = url;
@@ -2359,6 +2430,10 @@ window.Arte = (function () {
       var nome = h('input', { name: 'nome', value: p ? p.nome : '', maxlength: 120 });
       var cat = h('select', { name: 'categoria' }, Object.keys(PM.categorias).map(function (k) { return h('option', { value: k, selected: p ? p.categoria === k : k === 'BOLOS' }, PM.categorias[k]); }));
       var desc = h('textarea', { name: 'descricao', rows: 2, value: p ? p.descricao : '', maxlength: 600 });
+      var subLista = h('datalist', { id: 'subcatSugestoes' });
+      var sub = h('input', { name: 'subcategoria', value: p ? p.subcategoria || '' : '', maxlength: 60, list: 'subcatSugestoes', placeholder: 'Ex.: Docinhos gourmet (opcional)', autocomplete: 'off' });
+      function syncSub() { U.mount(subLista, ((PM.subcategorias || {})[cat.value] || []).map(function (x) { return h('option', { value: x }); })); }
+      cat.addEventListener('change', syncSub); syncSub();
       var uv = h('select', { name: 'unidade_venda' }, Object.keys(PM.unidades_venda).map(function (k) { return h('option', { value: k, selected: p ? p.unidade_venda === k : k === 'UN' }, 'Por ' + PM.unidades_venda[k].nome); }));
       var minimo = h('input', { name: 'qtd_minima', inputmode: 'decimal', value: p ? num(p.qtd_minima) : '' });
       var multiplo = h('input', { name: 'multiplo', inputmode: 'decimal', value: p ? num(p.multiplo) : '' });
@@ -2442,7 +2517,7 @@ window.Arte = (function () {
       var timer = null, seq = 0;
       function agendar() { clearTimeout(timer); timer = setTimeout(previa, 500); }
       function dados() {
-        return { id: p ? p.id : null, nome: nome.value || 'Produto', categoria: cat.value, descricao: desc.value, unidade_venda: uv.value, qtd_minima: minimo.value.replace(',', '.'),
+        return { id: p ? p.id : null, nome: nome.value || 'Produto', categoria: cat.value, subcategoria: sub.value, descricao: desc.value, unidade_venda: uv.value, qtd_minima: minimo.value.replace(',', '.'),
           multiplo: multiplo.value.replace(',', '.'), modo_venda: modo.value, estoque: estoque.value.replace(',', '.'), exibir_site: site.checked, destaque: dest.checked, ordem: ordem.value,
           tamanhos: tamanhos.map(function (t) { return t.get(); }), sabores: sabores.map(function (s) { return s.get(); }).filter(function (s) { return s.nome.trim(); }),
           adicionais: adicionais.map(function (a) { return a.get(); }), observacoes: obs.value };
@@ -2466,7 +2541,8 @@ window.Arte = (function () {
       [uv, modo].forEach(function (el) { el.addEventListener('change', function () { syncVenda(); }); });
       var btn = h('button', { class: 'btn' }, 'Salvar produto');
       var corpo = h('div', { class: 'stack' },
-        U.field('Nome', nome), h('div', { class: 'form-grid' }, U.field('Categoria', cat), U.field('Modo de venda', modo)), estoqueF,
+        U.field('Nome', nome), h('div', { class: 'form-grid' }, U.field('Categoria', cat), U.field('Subcategoria', h('div', null, sub, subLista), 'Agrupa os produtos no painel, no site e no cardápio. Escolha uma já usada ou digite uma nova.')),
+        U.field('Modo de venda', modo), estoqueF,
         U.field('Descrição (aparece no site)', desc),
         h('div', { class: 'form-grid' }, U.field('Forma de venda', uv), h('label', { class: 'field' }, h('span', null, 'Quantidade mínima'), minimo, dicaQtd), U.field('Múltiplo', multiplo, 'Ex.: 25 = pedidos de 25 em 25.')),
         h('div', { class: 'row' }, h('label', { class: 'check' }, site, h('span', null, 'Mostrar no site')), h('label', { class: 'check' }, dest, h('span', null, 'Destaque')),
@@ -2486,7 +2562,7 @@ window.Arte = (function () {
       syncVenda();
       btn.onclick = function () {
         U.busy(btn, call('produtos.save', dados())).then(function (np) {
-          var novo = !p; p = np;
+          var novo = !p; p = np; PMETA = null;   // sugestões de subcategoria mudam
           U.toast('Produto salvo.', 'ok');
           if (novo) { renderFoto(np); return; }   // continua aberto para enviar a foto
           m.close();
@@ -2691,6 +2767,17 @@ window.Arte = (function () {
   }
 
   /* Linhas de itens do pedido (produtos do cardápio e, no orçamento, itens avulsos) */
+  /** Opções do seletor de produto, agrupadas por categoria › subcategoria. */
+  function opcoesProdutos(produtos, sel) {
+    var grupos = [], idx = {};
+    produtos.forEach(function (x) {
+      var cat = (PMETA && PMETA.categorias[x.categoria]) || x.categoria || '', sub = String(x.subcategoria || '').trim();
+      var rot = sub ? cat + ' › ' + sub : cat, k = rot.toLowerCase();
+      if (!(k in idx)) { idx[k] = grupos.length; grupos.push({ rot: rot, itens: [] }); }
+      grupos[idx[k]].itens.push(h('option', { value: x.id, selected: sel === x.id }, x.nome + (x.exibir_site ? '' : ' (fora do site)')));
+    });
+    return grupos.map(function (g) { return h('optgroup', { label: g.rot }, g.itens); });
+  }
   function linhasPedido(produtos, itens, permiteLivre, onChange) {
     var box = h('div', { class: 'stack' }), linhas = [];
     function add(it) {
@@ -2704,7 +2791,7 @@ window.Arte = (function () {
         [d, q, v].forEach(function (x) { x.addEventListener('input', onChange); });
         get = function () { return { livre: true, descricao: d.value, quantidade: q.value.replace(',', '.'), valor_unit: v.value.replace(/\./g, '').replace(',', '.') }; };
       } else {
-        var ps = h('select', { class: 'l-prod', 'aria-label': 'Produto' }, [h('option', { value: '' }, 'Escolha o produto…')].concat(produtos.map(function (x) { return h('option', { value: x.id, selected: it && it.produto_id === x.id }, x.nome + (x.exibir_site ? '' : ' (fora do site)')); })));
+        var ps = h('select', { class: 'l-prod', 'aria-label': 'Produto' }, [h('option', { value: '' }, 'Escolha o produto…')].concat(opcoesProdutos(produtos, it && it.produto_id)));
         var ts = h('select', { class: 'l-tam', 'aria-label': 'Tamanho' }), ss = h('select', { class: 'l-sabor', 'aria-label': 'Sabor' }), ads = h('div', { class: 'row xs' });
         var qq = h('input', { class: 'l-qtd', 'aria-label': 'Quantidade', inputmode: 'decimal', value: it && it.quantidade ? num(it.quantidade) : '' });
         var dica = h('small', { class: 'xs muted' });
@@ -3636,8 +3723,14 @@ window.Arte = (function () {
 
   /* ---------------- Inicialização ---------------- */
   function boot() {
+    memCarregar();
     shell(); go('inicio'); contarNovos();
-    setTimeout(function () { pmeta().catch(function () {}); ometa().catch(function () {}); call('produtos.list').catch(function () {}); }, 1500);   // adianta dados de apoio
+    // adianta, em segundo plano e aos poucos, os dados das telas mais usadas (abrem na hora no primeiro clique)
+    var fila = [function () { return pmeta(); }, function () { return ometa(); }, function () { return call('produtos.list'); },
+      function () { return call('receitas.meta'); }, function () { return call('receitas.list'); }, function () { return call('insumos.list'); },
+      function () { return call('clientes.list'); }, function () { return call('config.get'); }];
+    var i = 0, prox = function () { if (!ME || i >= fila.length) return; var f = fila[i++]; Promise.resolve().then(f).catch(function () {}).then(function () { setTimeout(prox, 150); }); };
+    setTimeout(prox, 1200);
   }
   API.beforeCall = function () { return Auth.token(); };
   API.onAuthError = function () {
