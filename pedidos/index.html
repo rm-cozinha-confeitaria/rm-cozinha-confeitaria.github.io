@@ -20,7 +20,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" type="image/png" href="../favicon.png">
   <link rel="apple-touch-icon" href="../icones/apple-touch-icon.png">
-  <script src="../config.js?v=0.9.6"></script>
+  <script src="../config.js?v=0.9.7"></script>
   <meta name="description" content="RM Cozinha &amp; Confeitaria — doces e salgados sob encomenda em Passo Fundo/RS.">
   <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -700,6 +700,7 @@ var U = (function () {
       var obs = h('input', { name: 'observacao', maxlength: 300, placeholder: 'Ex.: escrever "Feliz aniversário, Ana"' });
       var addBtn = h('button', { class: 'btn block', id: 'btnAdicionar' }, 'Adicionar · ', preco);
       var m = U.modal(p.nome, h('div', { class: 'stack' },
+        p.descricao ? h('p', { class: 'small', id: 'descItem', style: 'margin:0;white-space:pre-line' }, p.descricao) : null,   // o cartão corta em 2 linhas; aqui aparece inteira
         p.tamanhos.length > 1 ? grupo('Tamanho', p.tamanhos.map(function (t) { return { id: t.id, label: t.nome + ' · ' + money(t.preco) }; }), it.tamanho_id, function (v) { it.tamanho_id = v; }) : null,
         p.sabores.length ? grupo('Sabor', p.sabores.map(function (s) { return { id: s.id, label: s.nome }; }), '', function (v) { it.sabor_id = v; }) : null,
         p.adicionais.length ? h('div', { class: 'stack', style: 'gap:6px' }, h('span', { class: 'label' }, 'Adicionais'), p.adicionais.map(function (a) {
