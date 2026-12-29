@@ -1,4 +1,4 @@
-/* Notificações do painel (v0.12.1). O envio chega sem conteúdo; o texto é buscado no servidor com a chave deste aparelho.
+/* Notificações do painel (v0.13.0). O envio chega sem conteúdo; o texto é buscado no servidor com a chave deste aparelho.
    Não guarda páginas nem intercepta a navegação. */
 var CAIXA = 'rm-avisos', CFG = 'cfg.json';
 self.addEventListener('install', function () { self.skipWaiting(); });
