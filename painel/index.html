@@ -8,7 +8,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" type="image/png" href="../favicon.png">
   <link rel="apple-touch-icon" href="../icones/apple-touch-icon.png">
-  <script src="../config.js?v=0.9.9"></script>
+  <script src="../config.js?v=0.11.0"></script>
   <script>window.AUTH_CONFIG = {"configured": true, "apiKey": "AIzaSyATWcqnrcyey9YjWEUGL19FNkBVYTLZq40", "authDomain": "rm-cozinha-artezanal.firebaseapp.com", "projectId": "rm-cozinha-artezanal"};</script>
   <meta name="robots" content="noindex, nofollow">
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -368,6 +368,18 @@ h1, h2, .pf, .stat b { font-variant-numeric: lining-nums; }
     .tarefa.zero .n { color: #c9b8b0; }
     .entregas .lin { display: flex; gap: 14px; align-items: center; padding: 12px 0; border-top: 1px solid rgba(255,255,255,.12); cursor: pointer; }
     .entregas .lin .h { font: 400 1.25rem var(--f-title); width: 60px; flex: none; }
+    .aviso-pedido { position: fixed; z-index: 950; top: calc(14px + env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); width: min(94vw, 440px); padding: 18px; border-radius: 24px;
+      background: var(--c-primary); color: #fff; box-shadow: var(--shadow-lg), 0 0 0 4px #ffd07f; }
+    .aviso-pedido .cab { display: flex; gap: 12px; align-items: center; } .aviso-pedido .cab b { font: 400 1.5rem/1.1 var(--f-title); }
+    .aviso-pedido .sino { flex: none; width: 44px; height: 44px; border-radius: 50%; background: #ffd07f; color: #3b1a10; display: grid; place-items: center; }
+    .aviso-pedido .sino svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+    .aviso-pedido .lin { display: flex; justify-content: space-between; gap: 10px; padding: 8px 0; border-top: 1px solid rgba(255,255,255,.18); font-size: var(--fs-sm); }
+    .aviso-pedido .acts { display: flex; gap: 10px; margin-top: 12px; } .aviso-pedido .btn { flex: 1; } .aviso-pedido .btn.claro { background: #fff; color: var(--c-primary); }
+    .aviso-pedido .btn.fora { background: transparent; border-color: rgba(255,255,255,.5); }
+    @media (prefers-reduced-motion: no-preference) { .aviso-pedido { animation: desce .45s var(--ease) both; } .aviso-pedido .sino svg { animation: toca 1.2s ease-in-out 3; transform-origin: 50% 10%; } }
+    @keyframes desce { from { opacity: 0; transform: translate(-50%, -40px); } }
+    @keyframes toca { 20%, 60% { transform: rotate(14deg); } 40%, 80% { transform: rotate(-14deg); } }
+    @media print { .aviso-pedido { display: none; } }
     .hello, .tarefa .n, .entregas .lin .h { font-variant-numeric: lining-nums; }
     .dark-card .badge.ok { background: #e3f2ea; } .dark-card .badge.warn { background: #ffd07f; color: #6b3d00; }
   </style>
@@ -1826,6 +1838,7 @@ window.Arte = (function () {
     agenda: '<rect x="3.5" y="5" width="17" height="15.5" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/>',
     produtos: '<path d="M5 11h14l-1.5 9.5h-11z"/><path d="M8 11a4 4 0 0 1 8 0"/><path d="M12 3.5v2"/>',
     receitas: '<path d="M12 6.5C10 5 7 4.6 3.5 5v13.5c3.5-.4 6.5 0 8.5 1.5 2-1.5 5-1.9 8.5-1.5V5C17 4.6 14 5 12 6.5z"/><path d="M12 6.5V20"/>',
+    sino: '<path d="M6 9.5a6 6 0 0 1 12 0c0 5 2 6.5 2 6.5H4s2-1.5 2-6.5"/><path d="M10 19.5a2.2 2.2 0 0 0 4 0"/>',
     sair: '<path d="M14 4.5H6v15h8"/><path d="M10.5 12H20M16.5 8.5 20 12l-3.5 3.5"/>',
     clientes: '<circle cx="12" cy="8" r="3.5"/><path d="M5 20c0-3.9 3.1-6.5 7-6.5s7 2.6 7 6.5"/>',
     financeiro: '<rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="2.6"/><path d="M6.5 9.5v5M17.5 9.5v5"/>',
@@ -1951,7 +1964,8 @@ window.Arte = (function () {
     });
     var body = Auth.configured()
       ? h('div', { class: 'card stack' }, testEmail ? U.field('Conta de teste (homologação local)', testEmail) : null, btn, err,
-          h('p', { class: 'xs muted center' }, 'Acesso restrito às contas Google autorizadas.'))
+          h('p', { class: 'xs muted center' }, 'Acesso restrito às contas Google autorizadas.'),
+          h('button', { class: 'btn ghost sm', type: 'button', id: 'btnComCodigo', onclick: ativarComCodigo }, 'Só receber avisos (tenho um código)'))
       : h('div', { class: 'alert warn' }, 'Login ainda não configurado. Execute setupFirebase() no editor do Apps Script.');
     U.mount(root, h('div', { class: 'login-wrap' }, h('div', { class: 'login stack' },
       h('img', { src: window.LOGO_SRC, alt: 'RM Cozinha & Confeitaria — Doces e Salgados' }),
@@ -1993,11 +2007,14 @@ window.Arte = (function () {
       h('div', { class: 'item' }, h('span', { class: 'grow small' }, ME.nome + ' · ' + ME.perfil_nome),
         h('button', { class: 'btn secondary sm', onclick: function () { m.close(); sair(); } }, 'Sair'))), { noFocus: true });
   }
-  function sair() { history.replaceState(null, '', location.pathname); memApagarAparelho(); MEM = {}; Auth.logout().then(function () { ME = null; MEM = {}; memApagarAparelho(); loginScreen(); }); }
+  function sair() { AVISO.itens = []; if (AVISO.el) fecharAviso(); history.replaceState(null, '', location.pathname); memApagarAparelho(); MEM = {};
+    var l = pushLocal(), antes = l ? API.call('avisos.remover', { id: l.id }).catch(function () {}).then(pushDesligar) : Promise.resolve();   // quem sai deixa de receber avisos neste aparelho
+    antes.then(function () { return Auth.logout(); }).then(function () { ME = null; MEM = {}; memApagarAparelho(); loginScreen(); }); }
   /* Cada tela tem endereço (#pedidos, #agenda...): o "voltar" do aparelho muda de tela e atualizar a página mantém a atual. */
   function rota() { var id = location.hash.slice(1); return VIEWS.some(function (v) { return v.id === id; }) ? id : ''; }
   window.addEventListener('popstate', function () {
     if (!ME) return;
+    if (/^#pedido-/.test(location.hash)) { var d = location.hash; history.replaceState(null, '', '#' + current); return abrirDestino(d); }
     if (U.fecharTopo()) return history.pushState(null, '', '#' + current);   // com janela aberta, "voltar" fecha a janela
     var id = rota() || 'inicio'; if (id !== current) go(id, false, true);
   });
@@ -2063,6 +2080,7 @@ window.Arte = (function () {
       U.mount(content, h('div', { class: 'stack' },
         h('div', null, h('p', { class: 'hello' }, saudacao() + ' ', h('em', null, String(ME.nome).split(' ')[0])),
           h('p', { class: 'muted' }, (function (t) { return t.charAt(0).toUpperCase() + t.slice(1); })(U.longDate(hojeD)), ' · ', hoje.length === 1 ? '1 entrega hoje' : hoje.length + ' entregas hoje')),
+        conviteAvisos(),
         h('h3', { style: 'margin:0' }, 'Para fazer agora'),
         h('div', { class: 'tarefas' },
           tarefa('cardNovos', 'tarefa_pedidos', 1, 'Confirmar pedidos', 'novos pelo site', novos.novos, function () { PD.grupo = 'novos'; go('pedidos'); }),
@@ -2679,6 +2697,7 @@ window.Arte = (function () {
     var m = U.modal('Pedido', body, { noFocus: true, onClose: function () { if (current === 'pedidos') viewPedidos(); } });
     m.el.classList.add('wide');
     function render(p) {
+      if (AVISO.itens.some(function (x) { return x.id === p.id; }) && AVISO.itens.length === 1) fecharAviso();
       var acoes = [], btn = function (txt, fn, cls, idb) { return h('button', { class: 'btn sm ' + (cls || ''), id: idb || null, onclick: fn }, txt); };
       var recarregar = function (np) { if (np && np.id) render(np); else call('pedidos.get', { id: id }).then(render, U.fail); };
       var s = p.status;
@@ -2729,6 +2748,7 @@ window.Arte = (function () {
           ['CONFIRMADO', 'EM_PRODUCAO', 'PRONTO', 'ENTREGUE'].indexOf(p.status) >= 0 ? h('dt', null, 'Google Agenda') : null,
           ['CONFIRMADO', 'EM_PRODUCAO', 'PRONTO', 'ENTREGUE'].indexOf(p.status) >= 0 ? h('dd', { class: p.calendar_sync === 'ERRO' ? 'warn-text' : '' }, p.calendar_sync === 'OK' ? 'Sincronizado' : p.calendar_sync === 'ERRO' ? 'Erro — tenta de novo em 15 min' : 'Pendente') : null,
           p.orcamento ? h('dt', null, 'Orçamento') : null, p.orcamento ? h('dd', null, 'v' + p.orcamento.versao + ' · válido até ' + U.br(p.orcamento.validade) + (p.orcamento_vencido ? ' (vencido)' : '')) : null),
+        p.origem === 'SITE' && (s === 'AGUARDANDO_CONFIRMACAO' || s === 'SOLICITADO') ? h('div', { class: 'alert warn', id: 'dicaWhats' }, s === 'SOLICITADO' ? 'Confira a mensagem do cliente no WhatsApp antes de montar o orçamento.' : 'Confira se a mensagem do cliente chegou no WhatsApp. Se ele pediu algo a mais, lance em Editar antes de confirmar.') : null,
         p.descricao ? h('div', { class: 'alert' }, h('b', null, 'Pedido do cliente: '), p.descricao) : null,
         (p.fotos_ref || []).length ? fotos : null,
         p.observacoes_cliente ? h('p', { class: 'small' }, h('b', null, 'Observações do cliente: '), p.observacoes_cliente) : null,
@@ -2899,7 +2919,7 @@ window.Arte = (function () {
     Promise.all([pmeta(), call('produtos.list')]).then(function (r) {
       var produtos = r[1];
       var podeItens = !(p.tipo === 'PERSONALIZADO' && p.status === 'SOLICITADO');
-      var linhas = podeItens ? linhasPedido(produtos, p.itens, p.tipo === 'PERSONALIZADO', function () {}) : null;
+      var linhas = podeItens ? linhasPedido(produtos, p.itens, true, function () {}) : null;
       var data = h('input', { type: 'date', name: 'data_entrega', value: p.data_entrega });
       var hora = h('input', { type: 'time', name: 'horario', value: p.horario });
       var tipo = h('select', { name: 'entrega_tipo' }, h('option', { value: 'RETIRADA', selected: p.entrega_tipo === 'RETIRADA' }, 'Retirada'), h('option', { value: 'ENTREGA', selected: p.entrega_tipo === 'ENTREGA' }, 'Entrega'));
@@ -3636,12 +3656,14 @@ window.Arte = (function () {
 
   /* ---------------- Configurações ---------------- */
   function viewConfig() {
-    var ABAS = [['negocio', 'Negócio'], ['encomendas', 'Encomendas'], ['agenda', 'Datas e capacidade'], ['entrega', 'Entrega e retirada'], ['pagamento', 'Pagamentos'], ['mensagens', 'Mensagens'], ['custos', 'Custos'], ['usuarios', 'Usuários'], ['auditoria', 'Auditoria']];
+    var ABAS = [['negocio', 'Negócio'], ['encomendas', 'Encomendas'], ['agenda', 'Datas e capacidade'], ['entrega', 'Entrega e retirada'], ['pagamento', 'Pagamentos'], ['mensagens', 'Mensagens'], ['custos', 'Custos'], ['avisos', 'Notificações'], ['usuarios', 'Usuários'], ['auditoria', 'Auditoria']];
     var body = h('div', null, U.loading());
     U.mount(content, h('div', null, h('div', { class: 'tabs', role: 'tablist' }, ABAS.map(function (t) {
       return h('button', { role: 'tab', 'aria-selected': CF.aba === t[0] ? 'true' : 'false', onclick: function () { CF.aba = t[0]; viewConfig(); } }, t[1]);
     })), body));
+    var tb = content.querySelector('.tabs'), sel = tb && tb.querySelector('[aria-selected=true]'); if (sel) tb.scrollLeft = sel.offsetLeft - tb.offsetLeft - 40;   // no celular, a aba aberta fica à vista
     if (CF.aba === 'usuarios') return cfgUsuarios(body);
+    if (CF.aba === 'avisos') return cfgAvisos(body);
     if (CF.aba === 'auditoria') return cfgAuditoria(body);
     call('config.get').then(function (c) {
       CONFIG = c;
@@ -3765,16 +3787,204 @@ window.Arte = (function () {
     }).catch(failView);
   }
 
+  /* ---------------- Aviso de pedido novo ----------------
+     Com o painel aberto (mesmo em outra aba), pergunta ao servidor a cada minuto. Pedido ainda não avisado neste aparelho
+     abre o aviso na tela e toca um sinal. Com o painel fechado, quem avisa é a notificação do aparelho (ver Notificações no celular). */
+  var AVISO = { timer: null, el: null, itens: [], titulo: null, som: null, INTERVALO: 60000 };
+  function avisosVistos(grava) {
+    try { if (grava) localStorage.setItem('rm.avisos', JSON.stringify(grava.slice(-200))); return JSON.parse(localStorage.getItem('rm.avisos') || '[]') || []; } catch (e) { return AVISO.vistos || (AVISO.vistos = []); }
+  }
+  function vigiar(agora) {
+    clearTimeout(AVISO.timer); if (!ME) return;
+    AVISO.timer = setTimeout(function () {
+      if (!ME) return;
+      API.call('pedidos.novidades').then(receberNovidades, function () {}).then(function () { vigiar(); });
+    }, agora ? 0 : AVISO.INTERVALO);
+  }
+  document.addEventListener('visibilitychange', function () { if (ME && document.visibilityState === 'visible') vigiar(true); });
+  function receberNovidades(l) {
+    if (!ME) return;
+    var vistos = avisosVistos(), ids = l.map(function (x) { return x.id; });
+    setBadge('pedidos', l.length);
+    var naTela = AVISO.itens.map(function (x) { return x.id; });
+    var ineditos = l.filter(function (x) { return vistos.indexOf(x.id) < 0 && naTela.indexOf(x.id) < 0; });
+    AVISO.itens = AVISO.itens.filter(function (x) { return ids.indexOf(x.id) >= 0; });   // já respondido em outro aparelho
+    if (!ineditos.length) { if (naTela.length && !AVISO.itens.length) fecharAviso(); return; }
+    AVISO.itens = AVISO.itens.concat(ineditos);
+    mostrarAviso(); tocarAviso();
+    memLimpar(); if (current === 'inicio' || current === 'pedidos') memRedesenhar();
+  }
+  function fecharAviso() {
+    avisosVistos(avisosVistos().concat(AVISO.itens.map(function (x) { return x.id; })));
+    AVISO.itens = []; if (AVISO.el) { AVISO.el.remove(); AVISO.el = null; }
+    clearInterval(AVISO.titulo); AVISO.titulo = null; document.title = document.title.replace(/^🔔 Novo pedido! /, '');
+  }
+  function mostrarAviso() {
+    var l = AVISO.itens, um = l.length === 1; if (AVISO.el) AVISO.el.remove();
+    AVISO.el = h('div', { class: 'aviso-pedido', id: 'avisoPedido', role: 'alertdialog', 'aria-label': 'Pedido novo' },
+      h('div', { class: 'cab' }, h('span', { class: 'sino' }, svg('sino')), h('div', null, h('b', null, um ? 'Novo pedido!' : l.length + ' pedidos novos!'), h('div', { class: 'xs' }, 'Confira a mensagem no WhatsApp e confirme no painel.'))),
+      h('div', { style: 'margin-top:12px' }, l.slice(-3).reverse().map(function (x) {
+        return h('div', { class: 'lin' }, h('span', null, h('b', null, x.cliente_nome), ' · ' + U.br(x.data_entrega).slice(0, 5)), h('span', null, x.tipo === 'PERSONALIZADO' ? 'Orçamento' : U.money(x.total)));
+      }), l.length > 3 ? h('div', { class: 'xs' }, 'e mais ' + (l.length - 3)) : null),
+      h('div', { class: 'acts' }, h('button', { class: 'btn claro', id: 'btnVerAviso', onclick: function () {
+        var id = um ? l[0].id : null; fecharAviso();
+        if (U.temModal() && !id) return;   // não descarta o que está sendo preenchido
+        if (id) return abrirPedido(id);
+        PD.grupo = 'novos'; go('pedidos');
+      } }, um ? 'Ver pedido' : 'Ver pedidos'), h('button', { class: 'btn fora', id: 'btnDepoisAviso', onclick: fecharAviso }, 'Depois')));
+    document.body.appendChild(AVISO.el);
+    if (!AVISO.titulo) AVISO.titulo = setInterval(function () { document.title = /^🔔/.test(document.title) ? document.title.replace(/^🔔 Novo pedido! /, '') : '🔔 Novo pedido! ' + document.title; }, 1200);
+  }
+  /** Dois toques curtos. O navegador só libera som depois de algum clique na página. */
+  document.addEventListener('pointerdown', function () { if (!AVISO.som) { try { AVISO.som = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {} } });
+  function tocarAviso() {
+    var c = AVISO.som; if (!c) return;
+    try {
+      if (c.state === 'suspended') c.resume();
+      [[880, 0], [1174, .22]].forEach(function (t) {
+        var o = c.createOscillator(), g = c.createGain(), i = c.currentTime + t[1];
+        o.frequency.value = t[0]; g.gain.setValueAtTime(0.0001, i); g.gain.exponentialRampToValueAtTime(0.25, i + .02); g.gain.exponentialRampToValueAtTime(0.0001, i + .5);
+        o.connect(g); g.connect(c.destination); o.start(i); o.stop(i + .55);
+      });
+    } catch (e) { /* sem som */ }
+  }
+  /* ---------------- Notificações no celular (painel fechado) ----------------
+     Web Push: o navegador dá um endereço a este aparelho e o servidor guarda. No iPhone só funciona com o painel na Tela de Início. */
+  var PUSH = { K: 'rm.push', reg: null };
+  function pushLocal(grava) {
+    try { if (grava === null) localStorage.removeItem(PUSH.K); else if (grava) localStorage.setItem(PUSH.K, JSON.stringify(grava)); return JSON.parse(localStorage.getItem(PUSH.K) || 'null'); } catch (e) { return null; }
+  }
+  function ehIphone() { return /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1); }
+  function instalado() { return navigator.standalone === true || matchMedia('(display-mode: standalone)').matches; }
+  function pushSuporte() { return 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window; }
+  function pushAtivo() { return pushSuporte() && Notification.permission === 'granted' && !!pushLocal(); }
+  function nomeAparelho() { var u = navigator.userAgent; return /iPad/.test(u) ? 'iPad' : ehIphone() ? 'iPhone' : /Android/.test(u) ? 'Android' : 'Computador'; }
+  function chaveBytes(b64) { var t = atob(b64.replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((b64.length + 3) % 4)), a = new Uint8Array(t.length); for (var i = 0; i < t.length; i++) a[i] = t.charCodeAt(i); return a; }
+  /** Pede a permissão (primeira coisa após o toque: exigência do iPhone), inscreve o navegador e grava no servidor. */
+  function pushAtivar(registrar) {
+    var perm = Notification.requestPermission();
+    return Promise.resolve(perm).then(function (p) {
+      if (p !== 'granted') throw { message: p === 'denied' ? 'As notificações estão bloqueadas. Libere nos ajustes do aparelho para este site.' : 'Permissão não concedida.' };
+      return pushInscrever(registrar);
+    });
+  }
+  function pushInscrever(registrar) {
+    var chave;
+    return API.send({ action: 'public.avisosChave', payload: {} }).then(function (r) {
+      if (!r || !r.ok) throw (r && r.error) || API.NET_ERR;
+      chave = r.data.chave_publica;
+      return navigator.serviceWorker.register('sw.js');
+    }).then(function () { return navigator.serviceWorker.ready; }).then(function (reg) {
+      PUSH.reg = reg;
+      return reg.pushManager.getSubscription().then(function (s) {
+        // inscrição antiga feita com outra chave não recebe: refaz
+        var k = s && s.options && s.options.applicationServerKey, igual = k && String(new Uint8Array(k)) === String(chaveBytes(chave));
+        return s && !igual ? s.unsubscribe().then(function () { return null; }) : s;
+      }).then(function (s) { return s || reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: chaveBytes(chave) }); });
+    }).then(function (sub) {
+      return registrar({ endpoint: sub.endpoint, nome: nomeAparelho() }).then(function (d) {
+        var cfg = { api: new URL((window.APP_CONFIG || {}).apiUrl, location.href).href, chave: d.chave, vapid: chave, desde: '' };
+        return caches.open('rm-avisos').then(function (c) { return c.put('cfg.json', new Response(JSON.stringify(cfg))); }).then(function () { pushLocal({ id: d.id, endpoint: sub.endpoint }); return d; });
+      });
+    });
+  }
+  function pushRegistrar(p) { var l = pushLocal(); return API.call('avisos.registrar', Object.assign({ anterior: l ? l.id : '' }, p)); }
+  function pushDesligar() {
+    pushLocal(null);
+    if (!pushSuporte()) return Promise.resolve();
+    return navigator.serviceWorker.getRegistration('./').then(function (reg) { return reg && reg.pushManager.getSubscription(); }).then(function (s) { return s && s.unsubscribe(); })
+      .then(function () { return caches.delete('rm-avisos'); }).catch(function () {});
+  }
+  /** Ao abrir o painel: se o navegador trocou ou perdeu a inscrição, refaz sem incomodar. */
+  function pushConferir() {
+    var l = pushLocal(); if (!l || !pushSuporte() || Notification.permission !== 'granted') return;
+    navigator.serviceWorker.register('sw.js').then(function () { return navigator.serviceWorker.ready; }).then(function (reg) { return reg.pushManager.getSubscription(); })
+      .then(function (s) { if (!s || s.endpoint !== l.endpoint) return pushInscrever(pushRegistrar); }).catch(function () {});
+  }
+  if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', function (ev) { if (ME && ev.data && ev.data.abrir) abrirDestino(ev.data.abrir); });
+  /** Destino de uma notificação: #pedido-<id> abre o pedido; as demais são telas. */
+  function abrirDestino(h) {
+    var m = /^#pedido-([\w-]{8,64})$/.exec(h);
+    if (U.temModal()) { if (m) abrirPedido(m[1]); return; }   // não troca de tela com algo aberto
+    if (m) { PD.grupo = 'novos'; go('pedidos'); return abrirPedido(m[1]); }
+    var id = String(h || '').slice(1); if (VIEWS.some(function (v) { return v.id === id; }) && id !== current) go(id);
+  }
+  function passosIphone() {
+    return h('ol', { class: 'small', style: 'margin:0;padding-left:20px;display:grid;gap:6px' }, h('li', null, 'Abra este painel no Safari e toque em Compartilhar (quadrado com a seta para cima). Se não aparecer, toque antes nos três pontos.'),
+      h('li', null, 'Escolha "Adicionar à Tela de Início" e confirme.'), h('li', null, 'Abra o painel pelo ícone novo, entre com o Google e toque em "Ativar notificações".'));
+  }
+  function botaoAtivar(depois) {
+    var b = h('button', { class: 'btn', type: 'button', id: 'btnAtivarPush' }, 'Ativar notificações');
+    b.onclick = function () { U.busy(b, pushAtivar(pushRegistrar)).then(function () { U.toast('Notificações ativadas neste aparelho.', 'ok'); depois(); }, U.fail); };
+    return b;
+  }
+  /** Convite no Início (some ao ativar; "Agora não" volta em 7 dias). */
+  function conviteAvisos() {
+    var ate = 0; try { ate = Number(localStorage.getItem('rm.push.depois') || 0); } catch (e) {}
+    if (pushAtivo() || Date.now() < ate) return null;
+    var iosFora = ehIphone() && !instalado();
+    if (!iosFora && (!pushSuporte() || Notification.permission === 'denied')) return null;
+    var box = h('div', { class: 'card stack', id: 'conviteAvisos', style: 'margin-bottom:24px' }, h('h3', { style: 'margin:0' }, 'Receba os pedidos no celular'),
+      h('p', { class: 'small muted', style: 'margin:0' }, 'Pedido novo, entregas do dia e o que falta produzir, mesmo com o painel fechado.'), iosFora ? passosIphone() : null,
+      h('div', { class: 'row' }, iosFora ? null : botaoAtivar(function () { box.remove(); }),
+        h('button', { class: 'btn ghost sm', type: 'button', onclick: function () { try { localStorage.setItem('rm.push.depois', String(Date.now() + 7 * 86400000)); } catch (e) {} box.remove(); } }, 'Agora não')));
+    return box;
+  }
+  function cfgAvisos(body) {
+    API.call('avisos.estado').then(function (e) {
+      var l = pushLocal(), eu = l && e.dispositivos.filter(function (d) { return d.id === l.id; })[0], ativo = pushAtivo() && !!eu, refaz = function () { cfgAvisos(body); };
+      if (l && !eu) pushLocal(null);   // removido em outro aparelho
+      var este;
+      if (ativo) {
+        var bt = h('button', { class: 'btn', id: 'btnTestePush' }, 'Enviar teste');
+        bt.onclick = function () { U.busy(bt, API.call('avisos.teste', { id: eu.id })).then(function () { U.toast('Teste enviado. Ele deve chegar em alguns segundos.', 'ok'); }, U.fail); };
+        este = [h('p', { style: 'margin:0' }, h('span', { class: 'badge ok' }, 'Ativadas neste aparelho')), h('div', { class: 'row' }, bt,
+          h('button', { class: 'btn secondary', id: 'btnDesativarPush', onclick: function () { API.call('avisos.remover', { id: eu.id }).then(pushDesligar).then(refaz, U.fail); } }, 'Desativar'))];
+      } else if (ehIphone() && !instalado()) este = [h('p', { style: 'margin:0' }, 'No iPhone, as notificações só funcionam com o painel na Tela de Início:'), passosIphone()];
+      else if (!pushSuporte()) este = [h('div', { class: 'alert warn' }, ehIphone() ? 'Este iPhone precisa do iOS 16.4 ou mais novo.' : 'Este navegador não aceita notificações. Use o Chrome atualizado.')];
+      else if (Notification.permission === 'denied') este = [h('div', { class: 'alert warn' }, 'As notificações estão bloqueadas para este site. Libere em: ' + (ehIphone() ? 'Ajustes → Notificações → Painel RM.' : 'cadeado ao lado do endereço → Permissões → Notificações.') + ' Depois volte aqui.')];
+      else este = [h('p', { class: 'small', style: 'margin:0' }, 'Ao ativar, este aparelho recebe os avisos mesmo com o painel fechado.'), h('div', null, botaoAtivar(refaz))];
+      var bc = h('button', { class: 'btn secondary sm', id: 'btnCodigoPush' }, 'Gerar código'), rc = h('div', { 'aria-live': 'polite' });
+      bc.onclick = function () { U.busy(bc, API.call('avisos.codigo')).then(function (c) { U.mount(rc, h('p', { style: 'margin:0' }, 'Código: ', h('b', { id: 'codigoPush', class: 'mono', style: 'font-size:1.4rem' }, c.codigo.slice(0, 4) + '-' + c.codigo.slice(4)), h('span', { class: 'xs muted' }, ' · vale ' + c.minutos + ' minutos, uma vez'))); }, U.fail); };
+      U.mount(body, h('div', { class: 'stack' }, h('div', { class: 'card stack' }, h('h3', null, 'Este aparelho'), este),
+        h('div', { class: 'card stack' }, h('h3', null, 'O que é avisado'), h('ul', { class: 'small', style: 'margin:0;padding-left:20px;display:grid;gap:4px' },
+          ['Na hora: pedido novo pelo site e orçamento aprovado ou recusado.', '7h: entregas e retiradas do dia e o que falta produzir.', '10h e 16h: pedidos esperando resposta ou pagamento.', '18h: entregas de amanhã e lembretes a enviar.',
+            '2 horas antes da entrega (ou às 11h, se não houver horário): pedido que ainda não está pronto.'].map(function (t) { return h('li', null, t); })),
+          h('p', { class: 'xs muted', style: 'margin:0' }, 'Quando não há nada a avisar, nada é enviado. Os avisos por horário podem atrasar até 15 minutos.')),
+        h('div', { class: 'card stack' }, h('h3', null, 'Aparelhos ativos'), e.dispositivos.length ? h('div', { class: 'list' }, e.dispositivos.map(function (d) {
+          return h('div', { class: 'item dispositivo' }, h('div', { class: 'grow' }, h('b', null, d.nome + (eu && d.id === eu.id ? ' (este)' : '')), h('div', { class: 'xs muted' }, d.usuario + ' · desde ' + U.br(d.criado_em.slice(0, 10)))),
+            h('button', { class: 'btn ghost sm', onclick: function () { API.call('avisos.remover', { id: d.id }).then(function () { return eu && d.id === eu.id ? pushDesligar() : null; }).then(refaz, U.fail); } }, 'Remover'));
+        })) : h('p', { class: 'small muted', style: 'margin:0' }, 'Nenhum aparelho ativado ainda.')),
+        h('div', { class: 'card stack' }, h('h3', null, 'O Google não abre no app do iPhone?'), h('p', { class: 'small', style: 'margin:0' }, 'Gere um código aqui e digite na tela de entrada do painel, no aparelho que vai receber os avisos.'), h('div', null, bc), rc)));
+    }).catch(function (e) { U.mount(body, h('div', { class: 'alert danger' }, e.message)); });
+  }
+  /** Tela de entrada: ativa os avisos com o código, sem login (o aparelho só recebe avisos; não abre o painel). */
+  function ativarComCodigo() {
+    var c = h('input', { name: 'codigo', maxlength: 9, autocomplete: 'off', autocapitalize: 'characters', placeholder: 'ABCD-2345', style: 'text-transform:uppercase;letter-spacing:.12em;text-align:center' }), b = h('button', { class: 'btn block', id: 'btnParear' }, 'Ativar neste aparelho');
+    var iosFora = ehIphone() && !instalado(), sem = iosFora || !pushSuporte();
+    var m = U.modal('Receber avisos com código', h('div', { class: 'stack' }, iosFora ? passosIphone() : sem ? h('div', { class: 'alert warn' }, 'Este navegador não aceita notificações.') : [h('p', { class: 'small', style: 'margin:0' }, 'No painel já aberto em outro aparelho: Configurações → Notificações → Gerar código.'), U.field('Código', c), b]), { semAviso: true, noFocus: true });
+    b.onclick = function () {
+      if (c.value.replace(/[^a-z0-9]/gi, '').length !== 8) return U.toast('Digite os 8 caracteres do código.', 'danger');
+      U.busy(b, pushAtivar(function (p) {
+        return API.send({ action: 'public.avisosParear', payload: Object.assign({ codigo: c.value }, p) }).then(function (r) { if (!r || !r.ok) throw (r && r.error) || API.NET_ERR; return r.data; });
+      })).then(function () { m.close(); U.toast('Pronto! Este aparelho vai receber os avisos.', 'ok'); }, U.fail);
+    };
+  }
+
   /* ---------------- Inicialização ---------------- */
   function boot() {
     memCarregar();
     shell();
-    var ini = rota() || 'inicio'; history.replaceState(null, '', '#' + ini);
+    var destino = /^#pedido-/.test(location.hash) ? location.hash : null;   // veio de uma notificação
+    var ini = destino ? 'pedidos' : rota() || 'inicio'; history.replaceState(null, '', '#' + ini);
     go(ini, false, true); if (ini !== 'inicio') contarNovos();
+    if (destino) abrirDestino(destino);
+    pushConferir();
     // adianta, em segundo plano e aos poucos, os dados das telas mais usadas (abrem na hora no primeiro clique)
     var fila = [function () { return pmeta(); }, function () { return ometa(); }, function () { return call('produtos.list'); },
       function () { return call('receitas.meta'); }, function () { return call('receitas.list'); }, function () { return call('insumos.list'); },
       function () { return call('clientes.list'); }, function () { return call('config.get'); }];
+    vigiar(true);
     var i = 0, prox = function () { if (!ME || i >= fila.length) return; var f = fila[i++]; Promise.resolve().then(f).catch(function () {}).then(function () { setTimeout(prox, 150); }); };
     setTimeout(prox, 1200);
   }

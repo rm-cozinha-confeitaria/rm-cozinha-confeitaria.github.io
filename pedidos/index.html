@@ -20,7 +20,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" type="image/png" href="../favicon.png">
   <link rel="apple-touch-icon" href="../icones/apple-touch-icon.png">
-  <script src="../config.js?v=0.9.9"></script>
+  <script src="../config.js?v=0.11.0"></script>
   <meta name="description" content="RM Cozinha &amp; Confeitaria — doces e salgados sob encomenda em Passo Fundo/RS.">
   <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -324,6 +324,18 @@ h1, h2, .pf, .stat b { font-variant-numeric: lining-nums; }
     .esq i { display: block; margin: 14px; height: 14px; border-radius: 7px; background: var(--c-primary-soft); } .esq i:first-child { margin: 0; height: auto; aspect-ratio: 4 / 3; border-radius: 0; } .esq i:last-child { width: 55%; }
     @media (prefers-reduced-motion: no-preference) { .esq i { animation: pulsar 1.2s ease-in-out infinite alternate; } }
     @keyframes pulsar { to { opacity: .45; } }
+    /* Destaque do envio pelo WhatsApp */
+    .passo-wa { display: flex; gap: 12px; align-items: flex-start; text-align: left; padding: 14px 16px; border-radius: 18px; background: var(--c-warn-soft); border: 2px solid #ffd07f; color: #5c3a06; }
+    .passo-wa .ic { flex: none; width: 34px; height: 34px; border-radius: 50%; background: #1f7a4d; color: #fff; display: grid; place-items: center; }
+    .passo-wa .ic svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+    .passo-wa b { display: block; margin-bottom: 2px; }
+    .passos { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; text-align: left; }
+    .passos li { display: flex; gap: 12px; align-items: center; padding: 12px 16px; border-radius: 16px; background: #fff; box-shadow: var(--shadow); font-weight: 700; }
+    .passos i { flex: none; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; font-style: normal; background: var(--c-ok-soft); color: var(--c-ok); }
+    .passos .agora { background: var(--c-warn-soft); border: 2px solid #ffd07f; } .passos .agora i { background: #ffd07f; color: #5c3a06; }
+    .btn.grande { min-height: 56px; font-size: 1.1rem; }
+    @media (prefers-reduced-motion: no-preference) { .btn.chama { animation: chama 1.8s ease-in-out infinite; } }
+    @keyframes chama { 50% { box-shadow: 0 0 0 10px rgba(31, 122, 77, .18); } }
     /* Efeitos (referência: site da Apple). Só para quem não pediu "reduzir movimento"; cada item se move uma única vez. */
     .moldura { overflow: hidden; }
     @media (prefers-reduced-motion: no-preference) {
@@ -866,7 +878,7 @@ var U = (function () {
       var calBox = calendario('DIRETO', escolherData, st.data);
       var hora = h('input', { type: 'time', name: 'horario', value: RASC.hora || '' }); hora.addEventListener('input', function () { RASC.hora = hora.value; });
       st.onChange = renderResumo;
-      var enviar = h('button', { class: 'btn block', id: 'btnEnviar' }, 'Enviar pedido');
+      var enviar = h('button', { class: 'btn block' + (CFG.whatsapp ? ' wa' : ''), id: 'btnEnviar' }, CFG.whatsapp ? 'Enviar pedido pelo WhatsApp' : 'Enviar pedido');
       U.mount(root, h('div', { class: 'narrow-wrap stack' },
         h('button', { class: 'btn ghost sm', onclick: voltar, style: 'align-self:flex-start' }, '‹ Voltar ao cardápio'),
         h('h1', { class: 'titulo-script', style: 'margin:0' }, 'Seu pedido'), lista,
@@ -874,7 +886,7 @@ var U = (function () {
         h('div', { class: 'card stack' }, h('h3', null, 'Como receber?'), blocoEntrega(st)),
         h('div', { class: 'card stack' }, h('h3', null, 'Seus dados'), blocoDados(st)),
         h('div', { class: 'card stack' }, resumo, h('p', { class: 'xs muted', style: 'margin:0' }, CFG.politica_texto)),
-        enviar));
+        dicaEnvio(), enviar));
       renderItens(); barra(); topo();
       var reqId = U.uid();
       enviar.onclick = function () {
@@ -922,7 +934,7 @@ var U = (function () {
         Promise.all(arr.map(reduzirFoto)).then(function (l) { st.fotos = st.fotos.concat(l); renderPrev(); file.value = ''; }, U.fail);
       });
       var hora = h('input', { type: 'time', name: 'horario', value: RASC.p_hora || '' }); hora.addEventListener('input', function () { RASC.p_hora = hora.value; });
-      var enviar = h('button', { class: 'btn block', id: 'btnEnviar' }, 'Pedir orçamento');
+      var enviar = h('button', { class: 'btn block' + (CFG.whatsapp ? ' wa' : ''), id: 'btnEnviar' }, CFG.whatsapp ? 'Pedir orçamento pelo WhatsApp' : 'Pedir orçamento');
       U.mount(root, h('div', { class: 'narrow-wrap stack' },
         h('button', { class: 'btn ghost sm', onclick: voltar, style: 'align-self:flex-start' }, '‹ Voltar'),
         h('h1', { class: 'titulo-script', style: 'margin:0' }, 'Pedido personalizado'),
@@ -931,7 +943,7 @@ var U = (function () {
         h('div', { class: 'card stack' }, h('h3', null, 'Para quando?'), calendario('PERSONALIZADO', function (d) { st.data = RASC.p_data = d; }, st.data), U.field('Horário desejado (opcional)', hora)),
         h('div', { class: 'card stack' }, h('h3', null, 'Como receber?'), blocoEntrega(st)),
         h('div', { class: 'card stack' }, h('h3', null, 'Seus dados'), blocoDados(st)),
-        h('p', { class: 'xs muted' }, CFG.politica_texto), enviar));
+        h('p', { class: 'xs muted' }, CFG.politica_texto), dicaEnvio(), enviar));
       renderPrev(); barra(); topo();
       var reqId = U.uid();
       enviar.onclick = function () {
@@ -940,21 +952,96 @@ var U = (function () {
         if (!d.cliente.consentimento) return U.toast('Marque a concordância com a política de privacidade.', 'danger');
         var payload = Object.assign({ tipo: 'PERSONALIZADO', request_id: reqId, descricao: desc.value, data_entrega: st.data, horario: hora.value, entrega_tipo: st.entrega_tipo,
           endereco_entrega: st.endereco_entrega, fotos: st.fotos.map(function (b) { return { mime: 'image/jpeg', base64: b }; }) }, d);
-        U.busy(enviar, API.call('public.pedir', payload)).then(enviado, U.fail);
+        U.busy(enviar, API.call('public.pedir', payload)).then(function (r) { enviado(r, payload.fotos.length); }, U.fail);
       };
     }
 
-    /* ---------------- Pedido enviado ---------------- */
-    function enviado(r) {
-      TELA = 'enviado'; RASC = {}; ROLAGEM = 0; history.replaceState({ tela: 'enviado' }, '', location.pathname); barra();
-      var link = location.pathname + '?p=' + r.token;
-      var msg = 'Olá! Fiz o pedido ' + r.numero + ' pelo site (' + U.br(r.data_entrega) + ').';
+    /* ---------------- Pedido enviado ----------------
+       Um toque grava o pedido no sistema e abre o WhatsApp com o pedido escrito. A confirmação acontece na conversa:
+       não há como o site saber se a mensagem foi mesmo enviada, por isso o botão continua na tela e no acompanhamento. */
+    function dicaEnvio() {
+      return CFG.whatsapp ? caixaWa('Atenção: falta um passo no WhatsApp', 'Ao tocar no botão, o WhatsApp abre com o pedido escrito. Toque em enviar por lá. Sem a mensagem, o pedido não é confirmado.') : null;
+    }
+    function caixaWa(titulo, texto) {
+      var ic = iconeSvg('<path d="M21 12a8.5 8.5 0 0 1-12.6 7.4L3 21l1.6-5.2A8.5 8.5 0 1 1 21 12z"/>'); ic.className = 'ic';
+      return h('div', { class: 'passo-wa', role: 'note' }, ic, h('div', null, h('b', null, titulo), h('span', { class: 'small' }, texto)));
+    }
+    /* Lembra, neste aparelho, que o WhatsApp foi aberto e que o cliente disse ter enviado (só para orientar a tela; não confirma nada). */
+    function marca(tipo, token, grava) {
+      var k = 'rm.wa.' + tipo;
+      try { if (grava) localStorage.setItem(k, token); return localStorage.getItem(k) === token; } catch (e) { return false; }
+    }
+    var VOLTA = null;   // o que fazer quando o cliente volta do WhatsApp para esta página
+    document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible' && VOLTA) VOLTA(); });
+    function perguntarEnvio(token, url, depois) {
+      if (JANELA || U.temModal() || marca('enviou', token)) return;
+      var m = U.modal('Você enviou a mensagem?', h('div', { class: 'stack' },
+        h('p', { style: 'margin:0' }, 'O pedido só é confirmado depois que a sua mensagem chega no nosso WhatsApp.'),
+        h('a', { class: 'btn wa block grande', id: 'btnAindaNao', href: url, target: '_blank', rel: 'noopener', onclick: function () { m.close(); } }, 'Ainda não: abrir o WhatsApp'),
+        h('button', { class: 'btn secondary block', id: 'btnJaEnviei', onclick: function () { marca('enviou', token, true); VOLTA = null; m.close(); depois(); } }, 'Sim, já enviei')),
+        { noFocus: true, onClose: function () { JANELA = null; } });
+      JANELA = m;
+    }
+    function nomeLinha(i) {
+      return i.livre ? i.descricao : i.produto_nome + (i.tamanho_nome && i.tamanho_nome !== 'Único' ? ' ' + i.tamanho_nome : '') + (i.sabor_nome ? ' · ' + i.sabor_nome : '') +
+        (i.adicionais && i.adicionais.length ? ' + ' + i.adicionais.map(function (a) { return a.nome; }).join(', ') : '');
+    }
+    function qtdLinha(i) { return i.livre ? n(i.quantidade) + '×' : n(i.quantidade) + (i.unidade_venda === 'KG' ? ' kg' : ' un'); }
+    /** Mensagem do cliente com o pedido completo (valores do servidor). */
+    function textoPedido(p, token, fotos, obs) {
+      var real = function (v) { return money(v).replace(/\u00a0/g, ' '); }, itens = p.itens || [], MAX = 25;
+      var l = [p.tipo === 'PERSONALIZADO' ? 'Olá! Quero um orçamento. Pedido *' + p.numero + '*' : 'Olá! Quero confirmar o meu pedido *' + p.numero + '*', 'Nome: ' + p.cliente_nome, ''];
+      itens.slice(0, MAX).forEach(function (i) { l.push('• ' + qtdLinha(i) + ' ' + nomeLinha(i) + ' - ' + real(i.valor) + (i.observacao ? ' (' + i.observacao + ')' : '')); });
+      if (itens.length > MAX) l.push('• e mais ' + (itens.length - MAX) + ' itens (ver no link)');
+      if (p.descricao) l.push(p.descricao.length > 600 ? p.descricao.slice(0, 600) + '...' : p.descricao);
+      if (fotos) l.push(fotos === 1 ? 'Enviei 1 foto de referência pelo site.' : 'Enviei ' + fotos + ' fotos de referência pelo site.');
+      l.push('', 'Data: ' + U.longDate(p.data_entrega) + (p.horario ? ' às ' + p.horario : ''), p.entrega_tipo === 'ENTREGA' ? 'Entrega: ' + p.endereco_entrega : 'Retirada no local');
+      if (p.tipo !== 'PERSONALIZADO') {
+        if (p.entrega_tipo === 'ENTREGA') l.push('Taxa de entrega: ' + (p.taxa_entrega === null ? 'a confirmar' : real(p.taxa_entrega)));
+        l.push('*Total: ' + real(p.total) + '*' + (p.sinal_percentual === 100 ? '' : ' (sinal de ' + p.sinal_percentual + '%: ' + real(p.valor_exigido) + ')'));
+      }
+      if (obs) l.push('Observações: ' + (obs.length > 400 ? obs.slice(0, 400) + '...' : obs));
+      l.push('', 'Acompanhar: ' + location.origin + location.pathname + '?p=' + token);
+      return l.join('\n');
+    }
+    /** Celular: troca de página (abre o aplicativo; janela nova seria bloqueada após a espera). Computador: nova aba. */
+    function abrirWhats(url) {
+      if (window.matchMedia && matchMedia('(pointer: coarse)').matches) location.href = url;
+      else window.open(url, '_blank', 'noopener');
+    }
+    function enviado(r, fotos) {
+      var link = location.pathname + '?p=' + r.token, obs = RASC.obs;
+      // o endereço já fica no acompanhamento: ao voltar do WhatsApp, mesmo que a página recarregue, o pedido continua na tela
+      TELA = 'enviado'; RASC = {}; ROLAGEM = 0; history.replaceState({ tela: 'enviado' }, '', link); barra();
+      if (CFG.whatsapp) {
+        var url = U.waLink(CFG.whatsapp, textoPedido(r, r.token, fotos, obs));
+        var pronto = function () {
+          U.mount(root, h('div', { class: 'narrow-wrap stack center' }, h('div', { class: 'ok-icon', 'aria-hidden': 'true' }, '✓'),
+            h('h1', { class: 'titulo-script', style: 'margin:0' }, 'Obrigada!'),
+            h('p', null, 'Assim que a mensagem do pedido ', h('b', { id: 'numeroPedido', class: 'mono' }, r.numero), ' chegar, respondemos pelo WhatsApp' + (r.tipo === 'PERSONALIZADO' ? ' com o orçamento.' : ' para confirmar.')),
+            h('a', { class: 'btn block', href: link, id: 'btnAcompanhar' }, 'Acompanhar pedido'),
+            h('a', { class: 'btn ghost sm', id: 'btnWhatsPedido', href: url, target: '_blank', rel: 'noopener' }, 'Abrir o WhatsApp de novo')));
+          topo();
+        };
+        U.mount(root, h('div', { class: 'narrow-wrap stack center' },
+          h('h1', { class: 'titulo-script', style: 'margin:0' }, 'Falta enviar a mensagem!'),
+          h('p', null, 'Seu pedido ainda ', h('b', null, 'não está confirmado'), '. Envie a mensagem que abrimos no WhatsApp para ' + (r.tipo === 'PERSONALIZADO' ? 'receber o orçamento.' : 'confirmar.')),
+          h('ol', { class: 'passos' }, h('li', null, h('i', { 'aria-hidden': 'true' }, '✓'), h('span', null, 'Pedido ', h('span', { id: 'numeroPedido', class: 'mono' }, r.numero), ' registrado')),
+            h('li', { class: 'agora' }, h('i', { 'aria-hidden': 'true' }, '2'), 'Tocar em enviar no WhatsApp')),
+          h('a', { class: 'btn wa block grande chama', id: 'btnWhatsPedido', href: url, target: '_blank', rel: 'noopener' }, 'Abrir o WhatsApp e enviar'),
+          h('p', { class: 'xs muted', style: 'margin:0' }, 'Quer mudar ou acrescentar algo? Escreva na mesma conversa.'),
+          h('a', { class: 'btn ghost sm', href: link, id: 'btnAcompanhar' }, 'Acompanhar pedido')));
+        marca('abriu', r.token, true);
+        VOLTA = function () { if (TELA === 'enviado') perguntarEnvio(r.token, url, pronto); };
+        topo(); abrirWhats(url);
+        return;
+      }
       U.mount(root, h('div', { class: 'narrow-wrap stack center' }, h('div', { class: 'ok-icon', 'aria-hidden': 'true' }, '✓'),
         h('h1', { class: 'titulo-script', style: 'margin:0' }, 'Pedido recebido!'),
         h('p', null, 'Número ', h('b', { id: 'numeroPedido', class: 'mono' }, r.numero)),
         h('p', null, r.tipo === 'PERSONALIZADO' ? 'Vamos preparar o orçamento e enviar pelo WhatsApp para você aprovar.' : 'Vamos conferir a agenda e confirmar pelo WhatsApp. Depois da confirmação, enviamos os dados para o pagamento.'),
         h('div', { class: 'acts' }, h('a', { class: 'btn', href: link, id: 'btnAcompanhar' }, 'Acompanhar pedido'),
-          CFG.whatsapp ? h('a', { class: 'btn wa', href: U.waLink(CFG.whatsapp, msg), target: '_blank', rel: 'noopener' }, 'Avisar pelo WhatsApp') : null),
+          null),
         h('p', { class: 'xs muted' }, 'Guarde o link de acompanhamento: ele mostra a situação do pedido e o orçamento.')));
       topo();
     }
@@ -970,10 +1057,7 @@ var U = (function () {
     function renderPedido(p, token) {
       document.title = 'Pedido ' + p.numero + ' · ' + p.nome_negocio;
       var itens = p.itens.map(function (i) {
-        var nome = i.livre ? i.descricao : i.produto_nome + (i.tamanho_nome && i.tamanho_nome !== 'Único' ? ' ' + i.tamanho_nome : '') + (i.sabor_nome ? ' · ' + i.sabor_nome : '') +
-          (i.adicionais && i.adicionais.length ? ' + ' + i.adicionais.map(function (a) { return a.nome; }).join(', ') : '');
-        var q = i.livre ? n(i.quantidade) + '×' : n(i.quantidade) + (i.unidade_venda === 'KG' ? ' kg' : ' un');
-        return h('tr', null, h('td', null, nome), h('td', { class: 'num' }, q), h('td', { class: 'num' }, money(i.valor)));
+        return h('tr', null, h('td', null, nomeLinha(i)), h('td', { class: 'num' }, qtdLinha(i)), h('td', { class: 'num' }, money(i.valor)));
       });
       var falta = Math.max(0, p.valor_exigido - p.pago);
       var acoes = null;
@@ -991,6 +1075,15 @@ var U = (function () {
         p.chave_pix ? [h('div', { class: 'pix', id: 'chavePix' }, p.chave_pix), p.pix_titular ? h('p', { class: 'xs muted center', style: 'margin:0' }, 'Titular: ' + p.pix_titular) : null,
           h('button', { class: 'btn secondary sm', onclick: function () { try { navigator.clipboard.writeText(p.chave_pix).then(function () { U.toast('Chave Pix copiada.', 'ok'); }); } catch (e) { U.toast('Copie a chave manualmente.'); } } }, 'Copiar chave Pix')] : null,
         h('p', { class: 'xs muted' }, 'Depois de pagar, envie o comprovante pelo WhatsApp.')) : null;
+      if (p.whatsapp && (p.status === 'AGUARDANDO_CONFIRMACAO' || p.status === 'SOLICITADO')) {
+        var urlWa = U.waLink(p.whatsapp, textoPedido(p, token)), jaFoi = marca('enviou', token);
+        acoes = h('div', { class: 'stack' }, jaFoi ? null : caixaWa('Este pedido ainda não está confirmado', (p.status === 'SOLICITADO' ? 'O orçamento é combinado' : 'A confirmação é feita') + ' pelo WhatsApp. Se ainda não enviou a mensagem, toque no botão: ela já vai pronta.'),
+          h('a', { class: 'btn wa block' + (jaFoi ? '' : ' grande chama'), id: 'btnWhatsPedido', href: urlWa, target: '_blank', rel: 'noopener' }, jaFoi ? 'Enviar a mensagem de novo' : 'Enviar pelo WhatsApp'));
+        if (marca('abriu', token) && !jaFoi) {
+          VOLTA = function () { if (TELA === 'pedido') perguntarEnvio(token, urlWa, function () { renderPedido(p, token); }); };
+          setTimeout(VOLTA, 400);   // voltou do WhatsApp e a página recarregou
+        }
+      }
       var idx = ETAPAS.indexOf(p.status);
       U.mount(root, h('div', { class: 'narrow-wrap stack' },
         h('button', { class: 'btn ghost sm', onclick: voltar, style: 'align-self:flex-start' }, '‹ Início'),
